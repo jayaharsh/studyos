@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Icon } from '../ui/Icon';
 import { Avatar } from '../ui/Avatar';
 import { Wordmark } from './Wordmark';
-import { useAppStore } from '../../store/useAppStore';
+import { useAuth } from '../../contexts/AuthContext';
 
 const TABS = [
   { id: 'home', path: '/', label: 'Home', icon: 'home' },
@@ -16,7 +16,7 @@ const TABS = [
 export function Navbar() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const profile = useAppStore((s) => s.profile);
+  const { profile } = useAuth();
   const [unread] = useState(2);
 
   const isActive = (tab: typeof TABS[number]) => {

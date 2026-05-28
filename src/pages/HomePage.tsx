@@ -9,6 +9,7 @@ import { Avatar } from '../components/ui/Avatar';
 import { SectionTitle } from '../components/ui/SectionTitle';
 import { PageWrapper } from '../components/layout/PageWrapper';
 import { useAppStore } from '../store/useAppStore';
+import { useAuth } from '../contexts/AuthContext';
 import {
   COURSES,
   STREAK_COUNT,
@@ -86,8 +87,8 @@ function SessionCard({ session, onStart }: { session: Session; onStart: () => vo
 
 export function HomePage() {
   const navigate = useNavigate();
-  const { profile, sessions, startSession } = useAppStore((s) => ({
-    profile: s.profile,
+  const { profile } = useAuth();
+  const { sessions, startSession } = useAppStore((s) => ({
     sessions: s.sessions,
     startSession: s.startSession,
   }));
@@ -101,7 +102,7 @@ export function HomePage() {
     navigate('/session');
   };
 
-  const aiTip = mockAIResponse('today', { name: profile?.name });
+  const aiTip = mockAIResponse('today', { name: profile?.name ?? undefined });
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
 

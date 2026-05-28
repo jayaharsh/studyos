@@ -8,7 +8,7 @@ import { MarksTrend } from '../components/ui/MarksTrend';
 import { SectionTitle } from '../components/ui/SectionTitle';
 import { Avatar } from '../components/ui/Avatar';
 import { PageWrapper } from '../components/layout/PageWrapper';
-import { useAppStore } from '../store/useAppStore';
+import { useAuth } from '../contexts/AuthContext';
 import { COURSES, SYLLABUS_TOTALS, STREAK_COUNT, BADGES } from '../data/mockData';
 import type { Badge as BadgeType, Assessment } from '../types';
 
@@ -105,7 +105,7 @@ function FocusAreas() {
 }
 
 export function ProgressPage() {
-  const profile = useAppStore((s) => s.profile);
+  const { profile } = useAuth();
   const allAssessments = COURSES.flatMap((c) => c.assessments);
   const avgScore = allAssessments.length
     ? Math.round(allAssessments.reduce((s, a) => s + scorePct(a), 0) / allAssessments.length)

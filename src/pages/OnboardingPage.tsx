@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Icon } from '../components/ui/Icon';
 import { Button } from '../components/ui/Button';
 import { Chip } from '../components/ui/Chip';
 import { Input } from '../components/ui/Input';
 import { Wordmark } from '../components/layout/Wordmark';
-import { useAppStore } from '../store/useAppStore';
+import { useAuth } from '../contexts/AuthContext';
+import { supabase } from '../lib/supabase';
 import { SUBJECT_LISTS } from '../data/mockData';
 
 function OnboardingProgress({ step, total }: { step: number; total: number }) {
@@ -85,16 +86,16 @@ function Step3Subjects({ value, onChange, onNext, onBack, grade, board }: {
   );
 }
 
-function Step4Profile({ name, onChangeName, onFinish, onBack }: {
-  name: string; onChangeName: (v: string) => void; onFinish: () => void; onBack: () => void;
+function Step4Profile({ name, onChangeName, onFinish, onBack, saving }: {
+  name: string; onChangeName: (v: string) => void; onFinish: () => void; onBack: () => void; saving?: boolean;
 }) {
   return (
     <OnboardingShell step={3} total={4} title="What should we call you?" subtitle="Just a name so the AI tutor can address you properly.">
       <Input placeholder="Your name" value={name} onChange={(e) => onChangeName(e.target.value)} className="mb-8" autoFocus />
       <div className="flex gap-2">
-        <Button variant="ghost" size="lg" className="flex-1" onClick={onBack}>Back</Button>
-        <Button variant="primary" size="lg" className="flex-1" disabled={!name.trim()} onClick={onFinish}>
-          <Icon name="check" size={14} /> Get started
+        <Button variant="ghost" size="lg" className="flex-1" onClick={onBack} disabled={saving}>Back</Button>
+        <Button variant="primary" size="lg" className="flex-1" disabled={!name.trim() || saving} onClick={onFinish}>
+          {saving ? 'Saving…' : <><Icon name="check" size={14} /> Get started</>}
         </Button>
       </div>
     </OnboardingShell>
@@ -103,37 +104,48 @@ function Step4Profile({ name, onChangeName, onFinish, onBack }: {
 
 export function OnboardingPage() {
   const navigate = useNavigate();
-  const { onboardingComplete, completeOnboarding } = useAppStore((s) => ({
-    onboardingComplete: s.onboardingComplete,
-    completeOnboarding: s.completeOnboarding,
-  }));
+  const { user, refreshProfile } = useAuth();
 
   const [step, setStep] = useState(0);
   const [grade, setGrade] = useState('');
   const [board, setBoard] = useState('');
   const [subjects, setSubjects] = useState<string[]>([]);
   const [name, setName] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
-  if (onboardingComplete) return <Navigate to="/" replace />;
-
-  const handleFinish = () => {
-    completeOnboarding({
+  const handleFinish = async () => {
+    if (!user) return;
+    setSaving(true);
+    setError('');
+    const { error: dbError } = await supabase.from('profiles').upsert({
+      id: user.id,
       name: name.trim() || 'Student',
       grade,
       board,
       subjects,
-      state: '',
-      institution: '',
-      course: '',
-      studyTimes: [],
-      dailyGoal: '',
-      exams: [],
+      onboarding_complete: true,
     });
+    if (dbError) {
+      setError('Failed to save — please try again.');
+      setSaving(false);
+      return;
+    }
+    await refreshProfile();
     navigate('/');
   };
 
   if (step === 0) return <Step1Grade value={grade} onChange={setGrade} onNext={() => setStep(1)} />;
   if (step === 1) return <Step2Board value={board} onChange={setBoard} onNext={() => setStep(2)} onBack={() => setStep(0)} />;
   if (step === 2) return <Step3Subjects value={subjects} onChange={setSubjects} onNext={() => setStep(3)} onBack={() => setStep(1)} grade={grade} board={board} />;
-  return <Step4Profile name={name} onChangeName={setName} onFinish={handleFinish} onBack={() => setStep(2)} />;
+  return (
+    <>
+      <Step4Profile name={name} onChangeName={setName} onFinish={handleFinish} onBack={() => setStep(2)} saving={saving} />
+      {error && (
+        <p className="fixed bottom-6 left-1/2 -translate-x-1/2 text-[12.5px] text-danger bg-danger/10 border border-danger/20 rounded-xl px-4 py-2">
+          {error}
+        </p>
+      )}
+    </>
+  );
 }

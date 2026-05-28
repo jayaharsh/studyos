@@ -3,7 +3,7 @@ import { Icon } from '../components/ui/Icon';
 import { Button } from '../components/ui/Button';
 import { Avatar } from '../components/ui/Avatar';
 import { Markdownish } from '../components/ui/Markdownish';
-import { useAppStore } from '../store/useAppStore';
+import { useAuth } from '../contexts/AuthContext';
 import { TUTOR_INITIAL_MESSAGES, TUTOR_HISTORY, QUICK_PROMPTS, mockAIResponse } from '../data/mockData';
 import type { MessageRole } from '../types';
 
@@ -49,7 +49,7 @@ function MessageBubble({ msg, name }: { msg: ChatMessage; name: string }) {
 }
 
 export function AITutorPage() {
-  const profile = useAppStore((s) => s.profile);
+  const { profile } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -66,7 +66,7 @@ export function AITutorPage() {
     setInput('');
     setLoading(true);
     setTimeout(() => {
-      const reply = mockAIResponse(text, { name: profile?.name });
+      const reply = mockAIResponse(text, { name: profile?.name ?? undefined });
       setMessages((m) => [...m, makeMsg('tutor', reply)]);
       setLoading(false);
     }, 1200);
