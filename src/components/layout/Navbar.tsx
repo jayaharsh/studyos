@@ -10,7 +10,6 @@ const TABS = [
   { id: 'courses', path: '/courses', label: 'Courses', icon: 'library' },
   { id: 'plan', path: '/plan', label: 'Plan', icon: 'calendar' },
   { id: 'progress', path: '/progress', label: 'Progress', icon: 'line-chart' },
-  { id: 'tutor', path: '/tutor', label: 'AI Tutor', icon: 'sparkles' },
 ];
 
 export function Navbar() {

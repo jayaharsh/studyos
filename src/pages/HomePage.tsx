@@ -1,229 +1,239 @@
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '../components/ui/Icon';
+import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
-import { Button } from '../components/ui/Button';
-import { ProgressBar } from '../components/ui/ProgressBar';
 import { SubjectDot } from '../components/ui/SubjectDot';
-import { Avatar } from '../components/ui/Avatar';
-import { SectionTitle } from '../components/ui/SectionTitle';
+import { Markdownish } from '../components/ui/Markdownish';
 import { PageWrapper } from '../components/layout/PageWrapper';
-import { useAppStore } from '../store/useAppStore';
 import { useAuth } from '../contexts/AuthContext';
-import {
-  COURSES,
-  STREAK_COUNT,
-  WEEKLY_HOURS,
-  SYLLABUS_TOTALS,
-  mockAIResponse,
-} from '../data/mockData';
+import { useAppStore } from '../store/useAppStore';
+import { sendChat } from '../lib/api';
+import { STREAK_COUNT, WEEKLY_HOURS, SYLLABUS_TOTALS } from '../data/mockData';
 import type { Session } from '../types';
 
-function MetricCard({
-  icon,
-  label,
-  value,
-  sub,
-  tone = 'default',
-}: {
-  icon: string;
-  label: string;
-  value: string | number;
-  sub?: string;
-  tone?: 'default' | 'ok' | 'warn' | 'brand';
-}) {
-  const toneColor = {
-    default: 'text-ink2',
-    ok: 'text-ok',
-    warn: 'text-warn',
-    brand: 'text-brand',
-  }[tone];
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+// ── Sub-components ────────────────────────────────────────────────────────────
+
+function TypingIndicator() {
   return (
-    <Card padded className="flex flex-col gap-1">
-      <div className="flex items-center gap-1.5 text-ink4 mb-1">
-        <Icon name={icon} size={13} />
-        <span className="text-[11px] uppercase tracking-wider font-medium">{label}</span>
-      </div>
-      <span className={`text-[22px] font-semibold ring-num ${toneColor}`}>{value}</span>
-      {sub && <span className="text-[11.5px] text-ink4">{sub}</span>}
-    </Card>
+    <div className="flex items-center gap-1 px-4 py-3.5">
+      {[0, 150, 300].map((delay) => (
+        <div
+          key={delay}
+          className="w-1.5 h-1.5 bg-ink4 rounded-full animate-bounce"
+          style={{ animationDelay: `${delay}ms` }}
+        />
+      ))}
+    </div>
   );
 }
 
-function SessionCard({ session, onStart }: { session: Session; onStart: () => void }) {
-  const course = COURSES.find((c) => c.name === session.subject);
-  const isDone = session.status === 'done';
-
+function MessageBubble({ msg }: { msg: ChatMessage }) {
+  const isUser = msg.role === 'user';
   return (
-    <Card hover padded className="flex items-center gap-4">
-      <div className="flex-shrink-0">
-        <SubjectDot subject={session.subject} size={36} />
+    <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+      <div
+        className={`max-w-[80%] rounded-2xl px-4 py-3 text-[13.5px] leading-relaxed ${
+          isUser
+            ? 'bg-brand text-white rounded-br-sm'
+            : 'bg-elev border border-border text-ink rounded-bl-sm'
+        }`}
+      >
+        {isUser ? msg.content : <Markdownish text={msg.content} />}
       </div>
+    </div>
+  );
+}
+
+function SessionRow({ session, onStart }: { session: Session; onStart: () => void }) {
+  const isDone = session.status === 'done';
+  return (
+    <div className="flex items-center gap-3 py-2.5 border-b border-border last:border-0">
+      <SubjectDot subject={session.subject} size={28} />
       <div className="flex-1 min-w-0">
-        <p className={`text-[13.5px] font-medium truncate ${isDone ? 'line-through text-ink3' : 'text-ink'}`}>
+        <p className={`text-[13px] font-medium truncate ${isDone ? 'line-through text-ink3' : 'text-ink'}`}>
           {session.topic}
         </p>
-        <p className="text-[12px] text-ink4 truncate">
-          {course?.name ?? session.subject} · {session.durationMin}min
-        </p>
-        <p className="text-[11px] text-ink4 mt-0.5">{session.time}</p>
+        <p className="text-[11.5px] text-ink4">{session.time} · {session.durationMin}min</p>
       </div>
-      <div className="flex-shrink-0 flex flex-col items-end gap-2">
-        <Badge
-          tone={isDone ? 'ok' : session.status === 'skipped' ? 'neutral' : 'brand'}
-          size="xs"
-        >
-          {session.status}
-        </Badge>
-        {!isDone && (
-          <Button variant="primary" size="sm" onClick={onStart}>
-            Start
-          </Button>
-        )}
-      </div>
-    </Card>
+      <Badge tone={isDone ? 'ok' : 'brand'} size="xs">{session.status}</Badge>
+      {!isDone && (
+        <Button variant="primary" size="sm" onClick={onStart}>Start</Button>
+      )}
+    </div>
   );
 }
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function openingMessage(name?: string | null): string {
+  const hour = new Date().getHours();
+  const time = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+  const first = name?.split(' ')[0];
+  return first
+    ? `Good ${time}, ${first}! What are we working on today?`
+    : `Good ${time}! I'm your StudyOS AI. What are we working on today?`;
+}
+
+// ── Page ──────────────────────────────────────────────────────────────────────
 
 export function HomePage() {
   const navigate = useNavigate();
-  const { profile } = useAuth();
+  const { user, profile } = useAuth();
   const { sessions, startSession } = useAppStore((s) => ({
     sessions: s.sessions,
     startSession: s.startSession,
   }));
 
-  const doneSessions = sessions.filter((s) => s.status === 'done').length;
-  const weeklyPct = Math.round((WEEKLY_HOURS.done / WEEKLY_HOURS.goal) * 100);
-  const syllabusPct = Math.round((SYLLABUS_TOTALS.done / Math.max(SYLLABUS_TOTALS.total, 1)) * 100);
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    { role: 'assistant', content: openingMessage(profile?.name) },
+  ]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
-  const handleStart = (session: Session) => {
-    startSession(session);
-    navigate('/session');
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, loading]);
+
+  const send = async () => {
+    const text = input.trim();
+    if (!text || loading || !user) return;
+
+    const next: ChatMessage[] = [...messages, { role: 'user', content: text }];
+    setMessages(next);
+    setInput('');
+    setLoading(true);
+
+    try {
+      const reply = await sendChat(
+        next.map((m) => ({ role: m.role, content: m.content })),
+        user.id
+      );
+      setMessages((prev) => [...prev, { role: 'assistant', content: reply }]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: "I'm having trouble connecting right now. Make sure the server is running and try again.",
+        },
+      ]);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const aiTip = mockAIResponse('today', { name: profile?.name ?? undefined });
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+  const handleKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      void send();
+    }
+  };
+
+  const doneSessions = sessions.filter((s) => s.status === 'done').length;
+  const syllabusPct = Math.round((SYLLABUS_TOTALS.done / Math.max(SYLLABUS_TOTALS.total, 1)) * 100);
 
   return (
-    <PageWrapper>
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-[24px] font-semibold tracking-tighter2">
-            Good {greeting},{' '}
-            <span className="text-brand">{profile?.name?.split(' ')[0] ?? 'Student'}</span> 👋
-          </h1>
-          <p className="text-[13.5px] text-ink3 mt-0.5">
-            {doneSessions}/{sessions.length} sessions done today
-          </p>
-        </div>
-        <Avatar name={profile?.name ?? 'S'} size={44} />
-      </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
-        <MetricCard icon="flame" label="Streak" value={`${STREAK_COUNT}d`} sub="Keep it up!" tone="ok" />
-        <MetricCard
-          icon="clock"
-          label="This week"
-          value={`${WEEKLY_HOURS.done}h`}
-          sub={`Goal: ${WEEKLY_HOURS.goal}h`}
-          tone="brand"
-        />
-        <MetricCard
-          icon="check-circle"
-          label="Syllabus"
-          value={`${syllabusPct}%`}
-          sub={`${SYLLABUS_TOTALS.done}/${SYLLABUS_TOTALS.total} chapters`}
-        />
-        <MetricCard icon="book-open" label="Courses" value={COURSES.length} sub="enrolled" tone="warn" />
-      </div>
-
-      <Card padded className="mb-8">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-[13px] font-medium text-ink2">Weekly study goal</span>
-          <span className="text-[12px] text-ink4 ring-num">
-            {WEEKLY_HOURS.done}h / {WEEKLY_HOURS.goal}h
-          </span>
-        </div>
-        <ProgressBar value={weeklyPct} tone="brand" />
-      </Card>
-
-      <div className="mb-8">
-        <SectionTitle
-          action={
-            <Button variant="ghost" size="sm" onClick={() => navigate('/plan')}>
-              View plan <Icon name="arrow-right" size={13} />
-            </Button>
-          }
-        >
-          Today's sessions
-        </SectionTitle>
-        {sessions.length === 0 ? (
-          <Card padded className="text-center py-10">
-            <Icon name="calendar-check" size={28} className="text-ink4 mx-auto mb-2" />
-            <p className="text-[13.5px] text-ink3">No sessions scheduled today.</p>
-          </Card>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {sessions.map((s) => (
-              <SessionCard key={s.id} session={s} onStart={() => handleStart(s)} />
+    <div>
+      {/* ── AI Chat — fills viewport below navbar ── */}
+      <div className="h-[calc(100vh-3.5rem)] flex flex-col">
+        {/* Messages scroll area */}
+        <div className="flex-1 overflow-y-auto">
+          <div className="max-w-[760px] mx-auto px-6 py-6 flex flex-col gap-3">
+            {messages.map((m, i) => (
+              <MessageBubble key={i} msg={m} />
             ))}
-          </div>
-        )}
-      </div>
-
-      <Card padded className="bg-brandSoft border-brand/20 mb-8">
-        <div className="flex items-start gap-3">
-          <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-brand/20 flex items-center justify-center">
-            <Icon name="sparkles" size={16} className="text-brand" />
-          </div>
-          <div className="flex-1">
-            <p className="text-[12px] text-brand font-medium mb-1">AI Study Tip</p>
-            <p className="text-[13px] text-ink2 leading-relaxed">{aiTip}</p>
-          </div>
-          <Button variant="ghost" size="sm" onClick={() => navigate('/tutor')}>
-            Ask more
-          </Button>
-        </div>
-      </Card>
-
-      <div>
-        <SectionTitle
-          action={
-            <Button variant="ghost" size="sm" onClick={() => navigate('/courses')}>
-              All courses <Icon name="arrow-right" size={13} />
-            </Button>
-          }
-        >
-          Continue learning
-        </SectionTitle>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-          {COURSES.slice(0, 3).map((course) => (
-            <Card
-              key={course.id}
-              hover
-              padded
-              className="cursor-pointer"
-              onClick={() => navigate(`/courses/${course.id}`)}
-            >
-              <div className="flex items-center gap-2 mb-3">
-                <SubjectDot subject={course.name} size={28} />
-                <span className="text-[11px] text-ink4 font-medium uppercase tracking-wider">
-                  {course.name}
-                </span>
+            {loading && (
+              <div className="flex justify-start">
+                <div className="bg-elev border border-border rounded-2xl rounded-bl-sm">
+                  <TypingIndicator />
+                </div>
               </div>
-              <p className="text-[12px] font-medium text-ink mb-1 line-clamp-2">
-                Up next: {course.nextChapter}
-              </p>
-              <p className="text-[12px] text-ink4 mb-3">
-                {course.chaptersDone}/{course.chaptersTotal} chapters
-              </p>
-              <ProgressBar value={course.progress} size="sm" />
-            </Card>
-          ))}
+            )}
+            <div ref={bottomRef} />
+          </div>
+        </div>
+
+        {/* Input bar */}
+        <div className="flex-shrink-0 border-t border-border bg-bg/80 backdrop-blur-xl">
+          <div className="max-w-[760px] mx-auto px-6 py-4">
+            <div className="flex items-end gap-3 bg-elev border border-border rounded-2xl px-4 py-3 focus-within:border-brand/40 transition-colors">
+              <textarea
+                className="flex-1 bg-transparent text-[13.5px] text-ink placeholder:text-ink4 resize-none outline-none max-h-32 leading-relaxed"
+                placeholder="Ask anything about your studies…"
+                rows={1}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleKey}
+              />
+              <button
+                onClick={() => void send()}
+                disabled={!input.trim() || loading}
+                className="flex-shrink-0 w-8 h-8 rounded-xl bg-brand flex items-center justify-center disabled:opacity-35 disabled:cursor-not-allowed hover:bg-brand/90 transition-colors"
+              >
+                <Icon name="arrow-up" size={15} className="text-white" />
+              </button>
+            </div>
+            <p className="text-[11px] text-ink4 text-center mt-2">
+              Enter to send · Shift+Enter for new line
+            </p>
+          </div>
         </div>
       </div>
-    </PageWrapper>
+
+      {/* ── Secondary content — scroll down to see ── */}
+      <PageWrapper>
+        {/* Compact metrics */}
+        <div className="grid grid-cols-3 gap-3 mb-6">
+          <Card padded className="flex items-center gap-3">
+            <Icon name="flame" size={16} className="text-ok flex-shrink-0" />
+            <div>
+              <p className="text-[20px] font-semibold ring-num text-ok leading-none">{STREAK_COUNT}d</p>
+              <p className="text-[11px] text-ink4 mt-0.5">Streak</p>
+            </div>
+          </Card>
+          <Card padded className="flex items-center gap-3">
+            <Icon name="clock" size={16} className="text-brand flex-shrink-0" />
+            <div>
+              <p className="text-[20px] font-semibold ring-num text-brand leading-none">{WEEKLY_HOURS.done}h</p>
+              <p className="text-[11px] text-ink4 mt-0.5">This week</p>
+            </div>
+          </Card>
+          <Card padded className="flex items-center gap-3">
+            <Icon name="check-circle" size={16} className="text-ink3 flex-shrink-0" />
+            <div>
+              <p className="text-[20px] font-semibold ring-num leading-none">{syllabusPct}%</p>
+              <p className="text-[11px] text-ink4 mt-0.5">Syllabus</p>
+            </div>
+          </Card>
+        </div>
+
+        {/* Today's sessions */}
+        {sessions.length > 0 && (
+          <Card padded>
+            <div className="flex items-center justify-between mb-1">
+              <p className="text-[13px] font-medium text-ink2">Today's sessions</p>
+              <p className="text-[11.5px] text-ink4">{doneSessions}/{sessions.length} done</p>
+            </div>
+            {sessions.map((s) => (
+              <SessionRow
+                key={s.id}
+                session={s}
+                onStart={() => { startSession(s); navigate('/session'); }}
+              />
+            ))}
+          </Card>
+        )}
+      </PageWrapper>
+    </div>
   );
 }

@@ -9,7 +9,6 @@ import { CoursesPage, CourseDetailPage } from './pages/CoursesPage';
 import { PlanPage } from './pages/PlanPage';
 import { ProgressPage } from './pages/ProgressPage';
 import { StudySessionPage } from './pages/StudySessionPage';
-import { AITutorPage } from './pages/AITutorPage';
 import { useAppStore } from './store/useAppStore';
 
 // ── Loading screen ────────────────────────────────────────────────────────────
@@ -116,7 +115,7 @@ function AppRoutes() {
         <Route path="courses/:courseId" element={<CourseDetailPage />} />
         <Route path="plan" element={<PlanPage />} />
         <Route path="progress" element={<ProgressPage />} />
-        <Route path="tutor" element={<AITutorPage />} />
+        <Route path="tutor" element={<Navigate to="/" replace />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
