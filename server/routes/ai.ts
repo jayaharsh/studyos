@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import { createClient } from '@supabase/supabase-js';
 import type Anthropic from '@anthropic-ai/sdk';
 import { anthropic, AI_MODEL } from '../lib/anthropic.js';
-import { buildSystemPrompt } from '../lib/systemPrompt.js';
+import { buildSystemPrompt, buildOnboardingSystemPrompt } from '../lib/systemPrompt.js';
 import { tools } from '../lib/tools.js';
 
 export const aiRouter = Router();
@@ -86,9 +86,10 @@ async function executeTool(
 // ── POST /api/ai/chat ─────────────────────────────────────────────────────────
 
 aiRouter.post('/chat', async (req: Request, res: Response): Promise<void> => {
-  const { messages, userId } = req.body as {
+  const { messages, userId, isOnboarding } = req.body as {
     messages: Anthropic.MessageParam[];
     userId: string;
+    isOnboarding?: boolean;
   };
 
   if (!messages?.length || !userId) {
@@ -97,7 +98,9 @@ aiRouter.post('/chat', async (req: Request, res: Response): Promise<void> => {
   }
 
   try {
-    const systemPrompt = await buildSystemPrompt(userId);
+    const systemPrompt = isOnboarding
+      ? buildOnboardingSystemPrompt()
+      : await buildSystemPrompt(userId);
     let currentMessages: Anthropic.MessageParam[] = [...messages];
 
     // Agentic loop — keep running until the model stops calling tools

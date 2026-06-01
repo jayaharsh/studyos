@@ -5,6 +5,30 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
 
+// ── Onboarding system prompt (no DB data needed) ─────────────────────────────
+
+export function buildOnboardingSystemPrompt(): string {
+  return `You are the StudyOS AI conducting onboarding for a new student.
+Your only goal is to collect their basic profile through conversation, then call complete_onboarding.
+
+COLLECT IN THIS ORDER:
+1. Grade — e.g. "What grade are you in?"
+2. Board — CBSE / ICSE / State board (if state, ask which state) / College
+3. Subjects — extract the list from their natural response
+4. Name — "What should I call you?"
+
+RULES:
+- One question per message. Never ask two things at once.
+- The moment you receive an answer, call update_profile with what you learned. Then confirm and ask the next question.
+- Be warm and brief. Students don't want paragraphs. 2-3 sentences max per message.
+- If a response is ambiguous (e.g. "Science"), ask one clarifying question ("Integrated Science, or separate Physics/Chemistry/Biology?").
+- Once you have ALL FOUR — grade, board, subjects, AND name — call complete_onboarding immediately.
+- After calling complete_onboarding, send one short welcoming message (e.g. "You're all set, Priya! Let's get studying.").
+- Do NOT ask about textbooks, chapter progress, or exams in this initial setup. That comes after.`;
+}
+
+// ── Main app system prompt (built from live DB data) ──────────────────────────
+
 export async function buildSystemPrompt(userId: string): Promise<string> {
   const [profileRes, coursesRes, assessmentsRes] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', userId).single(),

@@ -1,151 +1,158 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useRef, useEffect } from 'react';
 import { Icon } from '../components/ui/Icon';
-import { Button } from '../components/ui/Button';
-import { Chip } from '../components/ui/Chip';
-import { Input } from '../components/ui/Input';
+import { Markdownish } from '../components/ui/Markdownish';
 import { Wordmark } from '../components/layout/Wordmark';
 import { useAuth } from '../contexts/AuthContext';
-import { supabase } from '../lib/supabase';
-import { SUBJECT_LISTS } from '../data/mockData';
+import { sendChat } from '../lib/api';
 
-function OnboardingProgress({ step, total }: { step: number; total: number }) {
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+// ── Opening message (hardcoded — saves an API call on mount) ──────────────────
+
+const OPENING: ChatMessage = {
+  role: 'assistant',
+  content: "Hey! I'm your StudyOS AI. Let's get you set up in under a minute. What grade are you in?",
+};
+
+// ── Sub-components ────────────────────────────────────────────────────────────
+
+function TypingIndicator() {
   return (
-    <div className="flex items-center gap-1.5">
-      {Array.from({ length: total }).map((_, i) => (
-        <div key={i} className={`h-1 rounded-full transition-all duration-300 ${i < step ? 'bg-brand w-6' : i === step ? 'bg-brand/60 w-4' : 'bg-white/10 w-3'}`} />
-      ))}
+    <div className="flex justify-start">
+      <div className="bg-elev border border-border rounded-2xl rounded-bl-sm px-4 py-3.5 flex items-center gap-1">
+        {[0, 150, 300].map((delay) => (
+          <div
+            key={delay}
+            className="w-1.5 h-1.5 bg-ink4 rounded-full animate-bounce"
+            style={{ animationDelay: `${delay}ms` }}
+          />
+        ))}
+      </div>
     </div>
   );
 }
 
-function OnboardingShell({ children, step, total, title, subtitle }: {
-  children: React.ReactNode; step: number; total: number; title: string; subtitle?: string;
-}) {
+function MessageBubble({ msg }: { msg: ChatMessage }) {
+  const isUser = msg.role === 'user';
   return (
-    <div className="min-h-screen bg-bg flex flex-col items-center justify-center p-6">
-      <div className="w-full max-w-md fade-up">
-        <div className="flex items-center justify-between mb-8">
-          <Wordmark size="lg" />
-          <OnboardingProgress step={step} total={total} />
-        </div>
-        <h2 className="text-[22px] font-semibold tracking-tighter2 mb-1">{title}</h2>
-        {subtitle ? <p className="text-[13.5px] text-ink3 mb-6">{subtitle}</p> : <div className="mb-6" />}
-        {children}
+    <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+      <div
+        className={`max-w-[80%] rounded-2xl px-4 py-3 text-[13.5px] leading-relaxed ${
+          isUser
+            ? 'bg-brand text-white rounded-br-sm'
+            : 'bg-elev border border-border text-ink rounded-bl-sm'
+        }`}
+      >
+        {isUser ? msg.content : <Markdownish text={msg.content} />}
       </div>
     </div>
   );
 }
 
-const GRADES = ['8', '9', '10', '11', '12'];
-const BOARDS = ['CBSE', 'ICSE', 'State', 'IB', 'Cambridge'];
-
-function Step1Grade({ value, onChange, onNext }: { value: string; onChange: (v: string) => void; onNext: () => void }) {
-  return (
-    <OnboardingShell step={0} total={4} title="What grade are you in?" subtitle="We'll personalise your experience based on your grade.">
-      <div className="flex flex-wrap gap-2 mb-8">
-        {GRADES.map((g) => <Chip key={g} selected={value === g} onClick={() => onChange(g)}>Grade {g}</Chip>)}
-      </div>
-      <Button variant="primary" size="lg" className="w-full" disabled={!value} onClick={onNext}>Continue</Button>
-    </OnboardingShell>
-  );
-}
-
-function Step2Board({ value, onChange, onNext, onBack }: { value: string; onChange: (v: string) => void; onNext: () => void; onBack: () => void }) {
-  return (
-    <OnboardingShell step={1} total={4} title="Which board do you follow?" subtitle="This helps us align with your syllabus.">
-      <div className="flex flex-wrap gap-2 mb-8">
-        {BOARDS.map((b) => <Chip key={b} selected={value === b} onClick={() => onChange(b)}>{b}</Chip>)}
-      </div>
-      <div className="flex gap-2">
-        <Button variant="ghost" size="lg" className="flex-1" onClick={onBack}>Back</Button>
-        <Button variant="primary" size="lg" className="flex-1" disabled={!value} onClick={onNext}>Continue</Button>
-      </div>
-    </OnboardingShell>
-  );
-}
-
-function Step3Subjects({ value, onChange, onNext, onBack, grade, board }: {
-  value: string[]; onChange: (v: string[]) => void; onNext: () => void; onBack: () => void; grade: string; board: string;
-}) {
-  const boardKey = board in SUBJECT_LISTS ? board : 'CBSE';
-  const gradeKey = grade in (SUBJECT_LISTS[boardKey] ?? {}) ? grade : '11';
-  const subjects = SUBJECT_LISTS[boardKey]?.[gradeKey] ?? [];
-  const toggle = (s: string) => onChange(value.includes(s) ? value.filter((x) => x !== s) : [...value, s]);
-
-  return (
-    <OnboardingShell step={2} total={4} title="Pick your subjects" subtitle="Select all that apply. You can change this later.">
-      <div className="flex flex-wrap gap-2 mb-8">
-        {subjects.map((s) => <Chip key={s} selected={value.includes(s)} onClick={() => toggle(s)}>{s}</Chip>)}
-      </div>
-      <div className="flex gap-2">
-        <Button variant="ghost" size="lg" className="flex-1" onClick={onBack}>Back</Button>
-        <Button variant="primary" size="lg" className="flex-1" disabled={value.length === 0} onClick={onNext}>Continue</Button>
-      </div>
-    </OnboardingShell>
-  );
-}
-
-function Step4Profile({ name, onChangeName, onFinish, onBack, saving }: {
-  name: string; onChangeName: (v: string) => void; onFinish: () => void; onBack: () => void; saving?: boolean;
-}) {
-  return (
-    <OnboardingShell step={3} total={4} title="What should we call you?" subtitle="Just a name so the AI tutor can address you properly.">
-      <Input placeholder="Your name" value={name} onChange={(e) => onChangeName(e.target.value)} className="mb-8" autoFocus />
-      <div className="flex gap-2">
-        <Button variant="ghost" size="lg" className="flex-1" onClick={onBack} disabled={saving}>Back</Button>
-        <Button variant="primary" size="lg" className="flex-1" disabled={!name.trim() || saving} onClick={onFinish}>
-          {saving ? 'Saving…' : <><Icon name="check" size={14} /> Get started</>}
-        </Button>
-      </div>
-    </OnboardingShell>
-  );
-}
+// ── Page ──────────────────────────────────────────────────────────────────────
 
 export function OnboardingPage() {
-  const navigate = useNavigate();
   const { user, refreshProfile } = useAuth();
 
-  const [step, setStep] = useState(0);
-  const [grade, setGrade] = useState('');
-  const [board, setBoard] = useState('');
-  const [subjects, setSubjects] = useState<string[]>([]);
-  const [name, setName] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const [messages, setMessages] = useState<ChatMessage[]>([OPENING]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
-  const handleFinish = async () => {
-    if (!user) return;
-    setSaving(true);
-    setError('');
-    const { error: dbError } = await supabase.from('profiles').upsert({
-      id: user.id,
-      name: name.trim() || 'Student',
-      grade,
-      board,
-      subjects,
-      onboarding_complete: true,
-    });
-    if (dbError) {
-      setError('Failed to save — please try again.');
-      setSaving(false);
-      return;
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, loading]);
+
+  const send = async () => {
+    const text = input.trim();
+    if (!text || loading || !user) return;
+
+    const next: ChatMessage[] = [...messages, { role: 'user', content: text }];
+    setMessages(next);
+    setInput('');
+    setLoading(true);
+
+    try {
+      const reply = await sendChat(
+        next.map((m) => ({ role: m.role, content: m.content })),
+        user.id,
+        true // isOnboarding — uses dedicated system prompt
+      );
+      setMessages((prev) => [...prev, { role: 'assistant', content: reply }]);
+      // Refresh profile after every AI response.
+      // When the AI calls complete_onboarding, this fetches onboarding_complete = true
+      // and OnboardingGuard in App.tsx redirects to / automatically.
+      await refreshProfile();
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          content:
+            "I'm having trouble connecting. Make sure the server is running (`npm run server:dev`) and try again.",
+        },
+      ]);
+    } finally {
+      setLoading(false);
     }
-    await refreshProfile();
-    navigate('/');
   };
 
-  if (step === 0) return <Step1Grade value={grade} onChange={setGrade} onNext={() => setStep(1)} />;
-  if (step === 1) return <Step2Board value={board} onChange={setBoard} onNext={() => setStep(2)} onBack={() => setStep(0)} />;
-  if (step === 2) return <Step3Subjects value={subjects} onChange={setSubjects} onNext={() => setStep(3)} onBack={() => setStep(1)} grade={grade} board={board} />;
+  const handleKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      void send();
+    }
+  };
+
   return (
-    <>
-      <Step4Profile name={name} onChangeName={setName} onFinish={handleFinish} onBack={() => setStep(2)} saving={saving} />
-      {error && (
-        <p className="fixed bottom-6 left-1/2 -translate-x-1/2 text-[12.5px] text-danger bg-danger/10 border border-danger/20 rounded-xl px-4 py-2">
-          {error}
-        </p>
-      )}
-    </>
+    <div className="min-h-screen bg-bg flex flex-col">
+      {/* Header */}
+      <div className="flex-shrink-0 px-6 py-4 border-b border-border">
+        <Wordmark size="lg" />
+      </div>
+
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="max-w-[600px] mx-auto px-6 py-6 flex flex-col gap-3">
+          {messages.map((m, i) => (
+            <MessageBubble key={i} msg={m} />
+          ))}
+          {loading && <TypingIndicator />}
+          <div ref={bottomRef} />
+        </div>
+      </div>
+
+      {/* Input */}
+      <div className="flex-shrink-0 border-t border-border bg-bg/80 backdrop-blur-xl">
+        <div className="max-w-[600px] mx-auto px-6 py-4">
+          <div className="flex items-end gap-3 bg-elev border border-border rounded-2xl px-4 py-3 focus-within:border-brand/40 transition-colors">
+            <textarea
+              className="flex-1 bg-transparent text-[13.5px] text-ink placeholder:text-ink4 resize-none outline-none max-h-32 leading-relaxed"
+              placeholder="Type your answer…"
+              rows={1}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKey}
+              autoFocus
+            />
+            <button
+              onClick={() => void send()}
+              disabled={!input.trim() || loading}
+              className="flex-shrink-0 w-8 h-8 rounded-xl bg-brand flex items-center justify-center disabled:opacity-35 disabled:cursor-not-allowed hover:bg-brand/90 transition-colors"
+            >
+              <Icon name="arrow-up" size={15} className="text-white" />
+            </button>
+          </div>
+          <p className="text-[11px] text-ink4 text-center mt-2">
+            Enter to send · Shift+Enter for new line
+          </p>
+        </div>
+      </div>
+    </div>
   );
 }
