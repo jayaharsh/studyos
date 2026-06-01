@@ -1,7 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { createClient } from '@supabase/supabase-js';
-import type Anthropic from '@anthropic-ai/sdk';
-import { anthropic, AI_MODEL } from '../lib/anthropic.js';
+import { chatWithTools } from '../lib/ai.js';
 import { buildSystemPrompt, buildOnboardingSystemPrompt } from '../lib/systemPrompt.js';
 import { tools } from '../lib/tools.js';
 
@@ -87,7 +86,7 @@ async function executeTool(
 
 aiRouter.post('/chat', async (req: Request, res: Response): Promise<void> => {
   const { messages, userId, isOnboarding } = req.body as {
-    messages: Anthropic.MessageParam[];
+    messages: Array<{ role: 'user' | 'assistant'; content: string }>;
     userId: string;
     isOnboarding?: boolean;
   };
@@ -101,46 +100,15 @@ aiRouter.post('/chat', async (req: Request, res: Response): Promise<void> => {
     const systemPrompt = isOnboarding
       ? buildOnboardingSystemPrompt()
       : await buildSystemPrompt(userId);
-    let currentMessages: Anthropic.MessageParam[] = [...messages];
 
-    // Agentic loop — keep running until the model stops calling tools
-    while (true) {
-      const response = await anthropic.messages.create({
-        model: AI_MODEL,
-        max_tokens: 1024,
-        system: systemPrompt,
-        tools,
-        messages: currentMessages,
-      });
+    const message = await chatWithTools(
+      messages,
+      systemPrompt,
+      tools,
+      (name, args) => executeTool(name, args, userId)
+    );
 
-      if (response.stop_reason !== 'tool_use') {
-        const text = response.content
-          .filter((b): b is Anthropic.TextBlock => b.type === 'text')
-          .map((b) => b.text)
-          .join('');
-        res.json({ message: text });
-        return;
-      }
-
-      // Execute every tool call in this turn
-      const toolBlocks = response.content.filter(
-        (b): b is Anthropic.ToolUseBlock => b.type === 'tool_use'
-      );
-
-      const toolResults: Anthropic.ToolResultBlockParam[] = await Promise.all(
-        toolBlocks.map(async (t) => ({
-          type: 'tool_result' as const,
-          tool_use_id: t.id,
-          content: await executeTool(t.name, t.input as Record<string, unknown>, userId),
-        }))
-      );
-
-      currentMessages = [
-        ...currentMessages,
-        { role: 'assistant', content: response.content },
-        { role: 'user', content: toolResults },
-      ];
-    }
+    res.json({ message });
   } catch (err) {
     console.error('[ai/chat]', err);
     res.status(500).json({ error: 'AI request failed' });

@@ -1,7 +1,3 @@
-import Anthropic from '@anthropic-ai/sdk';
-
-export const anthropic = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY!,
-});
-
-export const AI_MODEL = process.env.AI_MODEL ?? 'claude-haiku-4-5-20251001';
+// Superseded by lib/ai.ts (Gemini Flash)
+// Kept as an empty file to avoid breaking any stale imports.
+export {};
