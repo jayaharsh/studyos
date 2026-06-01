@@ -2,7 +2,7 @@ import { GoogleGenerativeAI, type FunctionDeclaration, type Content, type Part }
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
 
-const MODEL = 'gemini-1.5-flash';
+const MODEL = 'gemini-2.0-flash';
 
 /**
  * Send a multi-turn conversation to Gemini Flash with tool use.
