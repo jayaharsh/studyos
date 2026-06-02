@@ -84,10 +84,10 @@ export function OnboardingPage() {
         true // isOnboarding — uses dedicated system prompt
       );
       setMessages((prev) => [...prev, { role: 'assistant', content: reply }]);
-      // Refresh profile after every AI response.
-      // When the AI calls complete_onboarding, this fetches onboarding_complete = true
-      // and OnboardingGuard in App.tsx redirects to / automatically.
-      await refreshProfile();
+      // Refresh profile in the background — don't block the UI on it.
+      // When complete_onboarding tool fires, this will fetch onboarding_complete = true
+      // and OnboardingGuard redirects automatically.
+      refreshProfile().catch(console.error);
     } catch (err) {
       const code = err instanceof ChatError ? err.code : 'SERVER';
       const content =
