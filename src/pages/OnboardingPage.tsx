@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Icon } from '../components/ui/Icon';
 import { Markdownish } from '../components/ui/Markdownish';
 import { Wordmark } from '../components/layout/Wordmark';
@@ -57,7 +58,8 @@ function MessageBubble({ msg }: { msg: ChatMessage }) {
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export function OnboardingPage() {
-  const { user, refreshProfile } = useAuth();
+  const navigate = useNavigate();
+  const { user, profile, refreshProfile } = useAuth();
 
   const [messages, setMessages] = useState<ChatMessage[]>([OPENING]);
   const [input, setInput] = useState('');
@@ -67,6 +69,12 @@ export function OnboardingPage() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading]);
+
+  // Once the AI calls complete_onboarding and the refreshed profile reflects it,
+  // leave the onboarding chat and go to the home screen.
+  useEffect(() => {
+    if (profile?.onboarding_complete) navigate('/', { replace: true });
+  }, [profile?.onboarding_complete, navigate]);
 
   const send = async () => {
     const text = input.trim();
