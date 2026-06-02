@@ -110,7 +110,8 @@ aiRouter.post('/chat', async (req: Request, res: Response): Promise<void> => {
 
     res.json({ message });
   } catch (err) {
-    console.error('[ai/chat]', err);
-    res.status(500).json({ error: 'AI request failed' });
+    const detail = err instanceof Error ? err.message : String(err);
+    console.error('[ai/chat]', detail);
+    res.status(500).json({ error: 'AI request failed', detail });
   }
 });

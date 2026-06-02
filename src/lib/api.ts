@@ -22,7 +22,10 @@ export async function sendChat(
     throw new ChatError('NETWORK', 'Cannot reach the server');
   }
   if (res.status === 429) throw new ChatError('RATE_LIMITED', 'Rate limited');
-  if (!res.ok) throw new ChatError('SERVER', `Server error: ${res.status}`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({})) as { error?: string; detail?: string };
+    throw new ChatError('SERVER', body.detail ?? body.error ?? `Server error: ${res.status}`);
+  }
   const data = (await res.json()) as { message: string };
   return data.message;
 }
