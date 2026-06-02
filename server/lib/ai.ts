@@ -39,8 +39,12 @@ export async function chatWithTools(
       return msg.content ?? '';
     }
 
-    // Add the assistant's tool-call turn to history
-    groqMessages.push(msg);
+    // Explicitly reconstruct the assistant message to avoid type mismatches
+    groqMessages.push({
+      role: 'assistant',
+      content: msg.content ?? null,
+      tool_calls: msg.tool_calls,
+    });
 
     // Execute every tool call and add results
     for (const tc of msg.tool_calls) {

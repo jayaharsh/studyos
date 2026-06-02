@@ -25,6 +25,13 @@ async function executeTool(
       for (const key of allowed) {
         if (input[key] !== undefined) patch[key] = input[key];
       }
+      // Ensure array fields are actual arrays — the model sometimes returns
+      // comma-separated strings instead of arrays for subjects/study_times
+      for (const arrKey of ['subjects', 'study_times']) {
+        if (typeof patch[arrKey] === 'string') {
+          patch[arrKey] = (patch[arrKey] as string).split(',').map((s) => s.trim()).filter(Boolean);
+        }
+      }
       const { error } = await supabase.from('profiles').update(patch).eq('id', userId);
       if (error) return `Error updating profile: ${error.message}`;
       return `Updated profile: ${Object.keys(patch).join(', ')}.`;

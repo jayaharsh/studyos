@@ -90,12 +90,13 @@ export function OnboardingPage() {
       refreshProfile().catch(console.error);
     } catch (err) {
       const code = err instanceof ChatError ? err.code : 'SERVER';
+      const detail = err instanceof ChatError ? err.message : '';
       const content =
         code === 'NETWORK'
           ? "Can't reach the AI server. Run `npm run server:dev` in your terminal and try again."
           : code === 'RATE_LIMITED'
           ? "You've hit the rate limit. Wait a moment and try again."
-          : "The AI ran into an error. Check the server terminal for details.";
+          : `AI error: ${detail || 'unknown — check server terminal'}`;
       setMessages((prev) => [...prev, { role: 'assistant', content }]);
     } finally {
       setLoading(false);
