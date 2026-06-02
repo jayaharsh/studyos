@@ -21,8 +21,12 @@ export async function chatWithTools(
 ): Promise<string> {
   if (!messages.length) throw new Error('No messages provided');
 
-  // Convert to Gemini Content format (role: 'user' | 'model')
-  const history: Content[] = messages.slice(0, -1).map((m) => ({
+  // Convert to Gemini Content format (role: 'user' | 'model').
+  // Gemini requires history to start with a 'user' turn — strip any leading
+  // assistant messages (e.g. our hardcoded opening greeting) before sending.
+  const rawHistory = messages.slice(0, -1);
+  const firstUserIdx = rawHistory.findIndex((m) => m.role === 'user');
+  const history: Content[] = (firstUserIdx >= 0 ? rawHistory.slice(firstUserIdx) : []).map((m) => ({
     role: m.role === 'assistant' ? 'model' : 'user',
     parts: [{ text: m.content }],
   }));

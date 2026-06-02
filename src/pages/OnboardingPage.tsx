@@ -3,7 +3,7 @@ import { Icon } from '../components/ui/Icon';
 import { Markdownish } from '../components/ui/Markdownish';
 import { Wordmark } from '../components/layout/Wordmark';
 import { useAuth } from '../contexts/AuthContext';
-import { sendChat } from '../lib/api';
+import { sendChat, ChatError } from '../lib/api';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -88,15 +88,15 @@ export function OnboardingPage() {
       // When the AI calls complete_onboarding, this fetches onboarding_complete = true
       // and OnboardingGuard in App.tsx redirects to / automatically.
       await refreshProfile();
-    } catch {
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'assistant',
-          content:
-            "I'm having trouble connecting. Make sure the server is running (`npm run server:dev`) and try again.",
-        },
-      ]);
+    } catch (err) {
+      const code = err instanceof ChatError ? err.code : 'SERVER';
+      const content =
+        code === 'NETWORK'
+          ? "Can't reach the AI server. Run `npm run server:dev` in your terminal and try again."
+          : code === 'RATE_LIMITED'
+          ? "You've hit the rate limit. Wait a moment and try again."
+          : "The AI ran into an error. Check the server terminal for details.";
+      setMessages((prev) => [...prev, { role: 'assistant', content }]);
     } finally {
       setLoading(false);
     }

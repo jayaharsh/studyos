@@ -9,7 +9,7 @@ import { Markdownish } from '../components/ui/Markdownish';
 import { PageWrapper } from '../components/layout/PageWrapper';
 import { useAuth } from '../contexts/AuthContext';
 import { useAppStore } from '../store/useAppStore';
-import { sendChat } from '../lib/api';
+import { sendChat, ChatError } from '../lib/api';
 import { STREAK_COUNT, WEEKLY_HOURS, SYLLABUS_TOTALS } from '../data/mockData';
 import type { Session } from '../types';
 
@@ -119,14 +119,15 @@ export function HomePage() {
         user.id
       );
       setMessages((prev) => [...prev, { role: 'assistant', content: reply }]);
-    } catch {
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'assistant',
-          content: "I'm having trouble connecting right now. Make sure the server is running and try again.",
-        },
-      ]);
+    } catch (err) {
+      const code = err instanceof ChatError ? err.code : 'SERVER';
+      const content =
+        code === 'NETWORK'
+          ? "Can't reach the AI server. Run `npm run server:dev` in your terminal and try again."
+          : code === 'RATE_LIMITED'
+          ? "You've hit the rate limit (15 req/min on free tier). Wait a moment and try again."
+          : "The AI ran into an error. Check the server terminal for details.";
+      setMessages((prev) => [...prev, { role: 'assistant', content }]);
     } finally {
       setLoading(false);
     }

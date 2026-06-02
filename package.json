@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "server:dev": "cd server && npm run dev",
-    "server:install": "cd server && npm install"
+    "server:install": "cd server && npm install",
+    "dev:all": "concurrently --kill-others-on-fail --names \"client,server\" -c \"cyan,green\" \"npm run dev\" \"npm run server:dev\""
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.106.2",
@@ -20,6 +21,7 @@
     "zustand": "^4.5.4"
   },
   "devDependencies": {
+    "concurrently": "^9.0.0",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
