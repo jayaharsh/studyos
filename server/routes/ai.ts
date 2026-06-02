@@ -23,7 +23,7 @@ async function executeTool(
       const allowed = ['name', 'grade', 'board', 'subjects', 'study_times', 'daily_goal'];
       const patch: Record<string, unknown> = {};
       for (const key of allowed) {
-        if (input[key] !== undefined) patch[key] = input[key];
+        if (input[key] !== undefined && input[key] !== null) patch[key] = input[key];
       }
       // Ensure array fields are actual arrays — the model sometimes returns
       // comma-separated strings instead of arrays for subjects/study_times

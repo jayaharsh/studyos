@@ -6,16 +6,16 @@ export const tools: Tool[] = [
     function: {
       name: 'update_profile',
       description:
-        'Update the student profile — name, grade, board, subjects, study times, or daily goal. Call this whenever the student shares any of this information.',
+        'Update the student profile. Only include the fields you actually have values for — omit the rest entirely (do not pass null).',
       parameters: {
         type: 'object',
         properties: {
-          name:        { type: 'string' },
-          grade:       { type: 'string' },
-          board:       { type: 'string' },
-          subjects:    { type: 'array', items: { type: 'string' } },
-          study_times: { type: 'array', items: { type: 'string' } },
-          daily_goal:  { type: 'string' },
+          name:        { type: ['string', 'null'] },
+          grade:       { type: ['string', 'null'] },
+          board:       { type: ['string', 'null'] },
+          subjects:    { type: ['array', 'null'], items: { type: 'string' } },
+          study_times: { type: ['array', 'null'], items: { type: 'string' } },
+          daily_goal:  { type: ['string', 'null'] },
         },
       },
     },
@@ -42,15 +42,15 @@ export const tools: Tool[] = [
     type: 'function',
     function: {
       name: 'add_study_session',
-      description: 'Add a study session to the student plan.',
+      description: 'Add a study session to the student plan. Omit optional fields you do not have — do not pass null.',
       parameters: {
         type: 'object',
         properties: {
-          course_id:        { type: 'string' },
+          course_id:        { type: ['string', 'null'] },
           topic:            { type: 'string', description: 'What the session covers' },
           date:             { type: 'string', description: 'ISO date YYYY-MM-DD' },
           duration_minutes: { type: 'number' },
-          scheduled_time:   { type: 'string', description: 'e.g. "7:00 PM"' },
+          scheduled_time:   { type: ['string', 'null'], description: 'e.g. "7:00 PM"' },
         },
         required: ['topic', 'date', 'duration_minutes'],
       },
@@ -60,16 +60,16 @@ export const tools: Tool[] = [
     type: 'function',
     function: {
       name: 'log_assessment',
-      description: 'Log a test or exam result. Call this when the student tells you their score.',
+      description: 'Log a test or exam result. Omit optional fields you do not have — do not pass null.',
       parameters: {
         type: 'object',
         properties: {
-          course_id:     { type: 'string' },
+          course_id:     { type: ['string', 'null'] },
           name:          { type: 'string', description: 'e.g. "Unit Test 2 — Electrostatics"' },
           scored:        { type: 'number' },
           total:         { type: 'number' },
-          topics_tested: { type: 'array', items: { type: 'string' } },
-          date:          { type: 'string', description: 'ISO date YYYY-MM-DD, defaults to today' },
+          topics_tested: { type: ['array', 'null'], items: { type: 'string' } },
+          date:          { type: ['string', 'null'], description: 'ISO date YYYY-MM-DD, defaults to today' },
         },
         required: ['name', 'scored', 'total'],
       },
