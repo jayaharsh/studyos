@@ -16,9 +16,9 @@ app.use(express.json());
 
 app.use('/api/ai', aiRouter);
 
-app.get('/health', (_req, res) => res.json({ ok: true, model: 'gemini-2.0-flash' }));
+app.get('/health', (_req, res) => res.json({ ok: true, model: 'llama-3.3-70b-versatile' }));
 
 app.listen(PORT, () => {
   console.log(`StudyOS server running on port ${PORT}`);
-  console.log('Model: gemini-2.0-flash');
+  console.log('Model: llama-3.3-70b-versatile (Groq)');
 });
