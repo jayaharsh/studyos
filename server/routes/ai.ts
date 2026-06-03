@@ -116,6 +116,27 @@ aiRouter.post('/chat', async (req: Request, res: Response): Promise<void> => {
       (name, args) => executeTool(name, args, userId)
     );
 
+    // Deterministic onboarding completion — don't rely on the model calling
+    // complete_onboarding. Once the core profile fields exist, mark it done.
+    if (isOnboarding) {
+      const { data: p } = await supabase
+        .from('profiles')
+        .select('name, grade, board, subjects, onboarding_complete')
+        .eq('id', userId)
+        .single();
+      if (
+        p &&
+        !p.onboarding_complete &&
+        p.name &&
+        p.grade &&
+        p.board &&
+        Array.isArray(p.subjects) &&
+        p.subjects.length > 0
+      ) {
+        await supabase.from('profiles').update({ onboarding_complete: true }).eq('id', userId);
+      }
+    }
+
     res.json({ message });
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
