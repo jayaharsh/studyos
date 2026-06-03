@@ -1,8 +1,9 @@
 import { Router, type Request, type Response } from 'express';
 import { createClient } from '@supabase/supabase-js';
-import { chatWithTools } from '../lib/ai.js';
+import { chatWithTools, analyzeChapterText } from '../lib/ai.js';
 import { buildSystemPrompt, buildOnboardingSystemPrompt } from '../lib/systemPrompt.js';
 import { tools } from '../lib/tools.js';
+import { extractPdfText, uploadChapterPdf } from '../lib/pdf.js';
 
 export const aiRouter = Router();
 
@@ -120,5 +121,98 @@ aiRouter.post('/chat', async (req: Request, res: Response): Promise<void> => {
     const detail = err instanceof Error ? err.message : String(err);
     console.error('[ai/chat]', detail);
     res.status(500).json({ error: 'AI request failed', detail });
+  }
+});
+
+// ── POST /api/ai/analyze-pdf ──────────────────────────────────────────────────
+
+aiRouter.post('/analyze-pdf', async (req: Request, res: Response): Promise<void> => {
+  const { fileBase64, filename, userId } = req.body as {
+    fileBase64: string;
+    filename?: string;
+    userId: string;
+  };
+
+  if (!fileBase64 || !userId) {
+    res.status(400).json({ error: 'fileBase64 and userId are required' });
+    return;
+  }
+
+  try {
+    const buffer = Buffer.from(fileBase64, 'base64');
+
+    // 1. Store the original PDF + extract its text
+    const storagePath = await uploadChapterPdf(buffer, userId, filename ?? 'chapter.pdf');
+    const { text, pageCount } = await extractPdfText(buffer);
+
+    if (!text.trim()) {
+      res.json({
+        message:
+          "I couldn't read any text from that PDF — it may be a scanned image. Try a text-based PDF, or tell me the chapter name and I'll set it up manually.",
+      });
+      return;
+    }
+
+    // 2. AI analyzes the chapter
+    const analysis = await analyzeChapterText(text, pageCount);
+
+    // 3. Find or create the course for this subject
+    const { data: existingCourse } = await supabase
+      .from('courses')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('name', analysis.subject)
+      .maybeSingle();
+
+    let courseId = existingCourse?.id as string | undefined;
+    if (!courseId) {
+      const { data: newCourse, error } = await supabase
+        .from('courses')
+        .insert({ user_id: userId, name: analysis.subject })
+        .select('id')
+        .single();
+      if (error) throw new Error(`Course create failed: ${error.message}`);
+      courseId = newCourse.id;
+    }
+
+    // 4. Create the chapter (current focus)
+    const { data: chapter, error: chErr } = await supabase
+      .from('chapters')
+      .insert({
+        course_id: courseId,
+        name: analysis.chapter_name,
+        topics: analysis.topics,
+        status: 'in_progress',
+        order_index: 0,
+      })
+      .select('id')
+      .single();
+    if (chErr) throw new Error(`Chapter create failed: ${chErr.message}`);
+
+    // 5. Store the document (original file + extracted text for later test generation)
+    await supabase.from('documents').insert({
+      user_id: userId,
+      course_id: courseId,
+      chapter_id: chapter.id,
+      file_url: storagePath,
+      file_type: 'application/pdf',
+      extracted_topics: analysis.topics,
+      extracted_text: text.slice(0, 100_000),
+    });
+
+    // 6. Reply in chat, asking for position + study time
+    const topicList = analysis.topics.slice(0, 5).join(', ');
+    const message =
+      `I've read **${analysis.chapter_name}** (${analysis.subject}) — ${pageCount} pages` +
+      (topicList ? `, covering ${topicList}` : '') +
+      `. I'd estimate around **${analysis.estimated_hours} hours** to fully understand and practice it.\n\n` +
+      `How far along are you already, and how many hours a day can you give it? ` +
+      `Tell me, and I'll build you a day-by-day plan.`;
+
+    res.json({ message, chapterId: chapter.id, courseId });
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    console.error('[ai/analyze-pdf]', detail);
+    res.status(500).json({ error: 'PDF analysis failed', detail });
   }
 });

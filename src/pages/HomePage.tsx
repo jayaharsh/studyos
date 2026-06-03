@@ -9,7 +9,7 @@ import { Markdownish } from '../components/ui/Markdownish';
 import { PageWrapper } from '../components/layout/PageWrapper';
 import { useAuth } from '../contexts/AuthContext';
 import { useAppStore } from '../store/useAppStore';
-import { sendChat, ChatError } from '../lib/api';
+import { sendChat, sendPdf, ChatError } from '../lib/api';
 import { STREAK_COUNT, WEEKLY_HOURS, SYLLABUS_TOTALS } from '../data/mockData';
 import type { Session } from '../types';
 
@@ -141,6 +141,33 @@ export function HomePage() {
     }
   };
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handlePdf = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // allow re-selecting the same file
+    if (!file || loading || !user) return;
+
+    setMessages((prev) => [...prev, { role: 'user', content: `📄 Uploaded: ${file.name}` }]);
+    setLoading(true);
+    try {
+      const reply = await sendPdf(file, user.id);
+      setMessages((prev) => [...prev, { role: 'assistant', content: reply }]);
+    } catch (err) {
+      const code = err instanceof ChatError ? err.code : 'SERVER';
+      const detail = err instanceof ChatError ? err.message : '';
+      const content =
+        code === 'NETWORK'
+          ? "Can't reach the AI server. Run `npm run server:dev` in your terminal and try again."
+          : code === 'RATE_LIMITED'
+          ? "You've hit the rate limit. Wait a moment and try again."
+          : `Couldn't process that PDF: ${detail || 'unknown error'}`;
+      setMessages((prev) => [...prev, { role: 'assistant', content }]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const doneSessions = sessions.filter((s) => s.status === 'done').length;
   const syllabusPct = Math.round((SYLLABUS_TOTALS.done / Math.max(SYLLABUS_TOTALS.total, 1)) * 100);
 
@@ -168,10 +195,25 @@ export function HomePage() {
         {/* Input bar */}
         <div className="flex-shrink-0 border-t border-border bg-bg/80 backdrop-blur-xl">
           <div className="max-w-[760px] mx-auto px-6 py-4">
-            <div className="flex items-end gap-3 bg-elev border border-border rounded-2xl px-4 py-3 focus-within:border-brand/40 transition-colors">
+            <div className="flex items-end gap-2 bg-elev border border-border rounded-2xl px-3 py-3 focus-within:border-brand/40 transition-colors">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/pdf"
+                className="hidden"
+                onChange={(e) => void handlePdf(e)}
+              />
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                disabled={loading}
+                title="Upload a chapter PDF"
+                className="flex-shrink-0 w-8 h-8 rounded-xl border border-border flex items-center justify-center text-ink4 hover:text-ink hover:border-brand/40 disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+              >
+                <Icon name="paperclip" size={15} />
+              </button>
               <textarea
                 className="flex-1 bg-transparent text-[13.5px] text-ink placeholder:text-ink4 resize-none outline-none max-h-32 leading-relaxed"
-                placeholder="Ask anything about your studies…"
+                placeholder="Ask anything, or upload a chapter PDF…"
                 rows={1}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
@@ -186,7 +228,7 @@ export function HomePage() {
               </button>
             </div>
             <p className="text-[11px] text-ink4 text-center mt-2">
-              Enter to send · Shift+Enter for new line
+              Enter to send · Shift+Enter for new line · 📎 to upload a chapter PDF
             </p>
           </div>
         </div>

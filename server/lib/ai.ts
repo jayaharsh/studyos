@@ -7,6 +7,56 @@ const MODEL = 'llama-3.3-70b-versatile';
 
 export type Tool = ChatCompletionTool;
 
+// ── Chapter analysis from extracted PDF text ──────────────────────────────────
+
+export interface ChapterAnalysis {
+  subject: string;        // e.g. "Physics"
+  chapter_name: string;   // e.g. "Electric Charges and Fields"
+  topics: string[];       // key topics covered
+  estimated_hours: number; // realistic hours to master the chapter
+  summary: string;        // 1-2 sentence plain summary
+}
+
+/**
+ * Analyze extracted chapter text and return structured metadata via JSON mode.
+ * Text is truncated to keep within token limits — the opening of a chapter
+ * is enough to classify subject, topics, and size.
+ */
+export async function analyzeChapterText(text: string, pageCount: number): Promise<ChapterAnalysis> {
+  const truncated = text.slice(0, 24_000);
+
+  const response = await groq.chat.completions.create({
+    model: MODEL,
+    response_format: { type: 'json_object' },
+    messages: [
+      {
+        role: 'system',
+        content:
+          'You are an academic content analyst. Given the text of a textbook chapter, ' +
+          'return ONLY a JSON object with these exact keys: ' +
+          'subject (string), chapter_name (string), topics (array of strings, the key topics), ' +
+          'estimated_hours (number — realistic hours for a student to fully understand and practice this chapter), ' +
+          'summary (string, 1-2 sentences). Base estimated_hours on the depth and length of the content.',
+      },
+      {
+        role: 'user',
+        content: `This chapter is ${pageCount} pages long. Here is the text:\n\n${truncated}`,
+      },
+    ],
+  });
+
+  const raw = response.choices[0].message.content ?? '{}';
+  const parsed = JSON.parse(raw) as Partial<ChapterAnalysis>;
+
+  return {
+    subject: parsed.subject ?? 'General',
+    chapter_name: parsed.chapter_name ?? 'Untitled Chapter',
+    topics: Array.isArray(parsed.topics) ? parsed.topics : [],
+    estimated_hours: typeof parsed.estimated_hours === 'number' ? parsed.estimated_hours : 4,
+    summary: parsed.summary ?? '',
+  };
+}
+
 /**
  * Send a multi-turn conversation to Groq with tool use.
  * Runs an agentic loop until the model stops calling tools.

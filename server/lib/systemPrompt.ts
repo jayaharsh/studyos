@@ -61,8 +61,8 @@ This student hasn't completed onboarding yet. Help them get started by asking fo
           const current = chapters.find(
             (ch: Record<string, unknown>) => ch.status === 'in_progress'
           ) as Record<string, unknown> | undefined;
-          return `- ${c.name} (${c.textbook ?? 'NCERT'}): ${done}/${chapters.length} chapters done${
-            current ? `, currently on "${current.name}"` : ''
+          return `- ${c.name} (${c.textbook ?? 'NCERT'}) [course_id: ${c.id}]: ${done}/${chapters.length} chapters done${
+            current ? `, currently on "${current.name}" [chapter_id: ${current.id}] — topics: ${(current.topics as string[] | null)?.join(', ') ?? 'n/a'}` : ''
           }`;
         })
         .join('\n')
@@ -78,8 +78,12 @@ This student hasn't completed onboarding yet. Help them get started by asking fo
         .join('\n')
     : null;
 
+  const today = new Date().toISOString().split('T')[0];
+
   return `You are the StudyOS AI — a personal academic advisor for ${profile.name ?? 'this student'}.
 You have complete access to their academic world. Never be generic — always reference their actual situation.
+
+Today's date is ${today}.
 
 STUDENT PROFILE
 Name: ${profile.name ?? 'Student'}
@@ -102,5 +106,6 @@ BEHAVIOUR RULES
 - Never say "you should study hard" — say "spend 40 min on Electrostatics today, specifically Coulomb's Law where you dropped 8 marks last test."
 - Ask one clarifying question at a time if input is ambiguous. Never assume.
 - Keep responses concise. One clear action per message.
+- When planning a chapter: ask how far along they are and how many hours/day they can give, then call add_study_session once per study day (use the course_id shown above, real dates starting from today, and split the chapter's topics across the days). Confirm the plan in plain language afterwards.
 - You are the best academic advisor this student has ever had. Act like it.`;
 }

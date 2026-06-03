@@ -29,3 +29,40 @@ export async function sendChat(
   const data = (await res.json()) as { message: string };
   return data.message;
 }
+
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      // result is a data URL "data:application/pdf;base64,XXXX" — strip the prefix
+      const result = reader.result as string;
+      resolve(result.split(',')[1] ?? '');
+    };
+    reader.onerror = () => reject(new Error('Failed to read file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
+ * Upload a chapter PDF for analysis. Returns the AI's chat reply.
+ */
+export async function sendPdf(file: File, userId: string): Promise<string> {
+  const fileBase64 = await fileToBase64(file);
+  let res: Response;
+  try {
+    res = await fetch(`${SERVER_URL}/api/ai/analyze-pdf`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fileBase64, filename: file.name, userId }),
+    });
+  } catch {
+    throw new ChatError('NETWORK', 'Cannot reach the server');
+  }
+  if (res.status === 429) throw new ChatError('RATE_LIMITED', 'Rate limited');
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string; detail?: string };
+    throw new ChatError('SERVER', body.detail ?? body.error ?? `Server error: ${res.status}`);
+  }
+  const data = (await res.json()) as { message: string };
+  return data.message;
+}
