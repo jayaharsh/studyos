@@ -33,7 +33,10 @@ async function executeTool(
           patch[arrKey] = (patch[arrKey] as string).split(',').map((s) => s.trim()).filter(Boolean);
         }
       }
-      const { error } = await supabase.from('profiles').update(patch).eq('id', userId);
+      // Upsert (not update) so the row is created if it doesn't exist yet.
+      const { error } = await supabase
+        .from('profiles')
+        .upsert({ id: userId, ...patch });
       if (error) return `Error updating profile: ${error.message}`;
       return `Updated profile: ${Object.keys(patch).join(', ')}.`;
     }
@@ -123,7 +126,7 @@ aiRouter.post('/chat', async (req: Request, res: Response): Promise<void> => {
         .from('profiles')
         .select('name, grade, board, subjects, onboarding_complete')
         .eq('id', userId)
-        .single();
+        .maybeSingle();
       if (
         p &&
         !p.onboarding_complete &&
