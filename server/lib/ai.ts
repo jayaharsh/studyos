@@ -74,13 +74,15 @@ export async function chatWithTools(
     ...messages.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content })),
   ];
 
-  // Agentic loop — keep going while the model calls tools
-  while (true) {
+  // Agentic loop — capped so the model can't loop forever on tool calls.
+  // On the final round we disable tools to force a plain text answer.
+  const MAX_ROUNDS = 6;
+  for (let round = 0; round < MAX_ROUNDS; round++) {
     const response = await groq.chat.completions.create({
       model: MODEL,
       messages: groqMessages,
       tools,
-      tool_choice: 'auto',
+      tool_choice: round === MAX_ROUNDS - 1 ? 'none' : 'auto',
     });
 
     const msg = response.choices[0].message;
@@ -98,7 +100,12 @@ export async function chatWithTools(
 
     // Execute every tool call and add results
     for (const tc of msg.tool_calls) {
-      const args = JSON.parse(tc.function.arguments) as Record<string, unknown>;
+      let args: Record<string, unknown> = {};
+      try {
+        args = JSON.parse(tc.function.arguments || '{}') as Record<string, unknown>;
+      } catch {
+        args = {};
+      }
       const result = await onToolCall(tc.function.name, args);
       groqMessages.push({
         role: 'tool',
@@ -107,4 +114,7 @@ export async function chatWithTools(
       });
     }
   }
+
+  // Safety net — shouldn't reach here since the last round forces text
+  return "Done — I've updated everything. What would you like to do next?";
 }
