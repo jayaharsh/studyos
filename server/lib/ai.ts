@@ -57,6 +57,54 @@ export async function analyzeChapterText(text: string, pageCount: number): Promi
   };
 }
 
+// ── Onboarding profile extraction (deterministic, not tool-dependent) ─────────
+
+export interface OnboardingProfile {
+  grade: string | null;
+  board: string | null;
+  subjects: string[];
+  name: string | null;
+}
+
+/**
+ * Extract the student profile straight from the onboarding conversation text.
+ * This does NOT rely on the model calling update_profile — it reads what the
+ * student actually said, so onboarding completes reliably.
+ */
+export async function extractOnboardingProfile(conversation: string): Promise<OnboardingProfile> {
+  const response = await groq.chat.completions.create({
+    model: MODEL,
+    response_format: { type: 'json_object' },
+    messages: [
+      {
+        role: 'system',
+        content:
+          'Extract the student profile from this onboarding conversation. ' +
+          'Return ONLY a JSON object with these exact keys: ' +
+          'grade (string or null), board (string or null — e.g. CBSE, ICSE, State, College), ' +
+          'subjects (array of strings, [] if none stated), name (string or null). ' +
+          'Only include values the student has actually stated. Use null/[] for anything not yet given.',
+      },
+      { role: 'user', content: conversation },
+    ],
+  });
+
+  const raw = response.choices[0].message.content ?? '{}';
+  let parsed: Partial<OnboardingProfile> = {};
+  try {
+    parsed = JSON.parse(raw) as Partial<OnboardingProfile>;
+  } catch {
+    parsed = {};
+  }
+
+  return {
+    grade: parsed.grade ?? null,
+    board: parsed.board ?? null,
+    subjects: Array.isArray(parsed.subjects) ? parsed.subjects : [],
+    name: parsed.name ?? null,
+  };
+}
+
 /**
  * Send a multi-turn conversation to Groq with tool use.
  * Runs an agentic loop until the model stops calling tools.

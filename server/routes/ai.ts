@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { createClient } from '@supabase/supabase-js';
-import { chatWithTools, analyzeChapterText } from '../lib/ai.js';
+import { chatWithTools, analyzeChapterText, extractOnboardingProfile } from '../lib/ai.js';
 import { buildSystemPrompt, buildOnboardingSystemPrompt } from '../lib/systemPrompt.js';
 import { tools } from '../lib/tools.js';
 import { extractPdfText, uploadChapterPdf } from '../lib/pdf.js';
@@ -119,25 +119,23 @@ aiRouter.post('/chat', async (req: Request, res: Response): Promise<void> => {
       (name, args) => executeTool(name, args, userId)
     );
 
-    // Deterministic onboarding completion — don't rely on the model calling
-    // complete_onboarding. Once the core profile fields exist, mark it done.
+    // Deterministic onboarding capture — extract the profile straight from the
+    // conversation text instead of relying on the model calling update_profile.
     if (isOnboarding) {
-      const { data: p } = await supabase
-        .from('profiles')
-        .select('name, grade, board, subjects, onboarding_complete')
-        .eq('id', userId)
-        .maybeSingle();
-      if (
-        p &&
-        !p.onboarding_complete &&
-        p.name &&
-        p.grade &&
-        p.board &&
-        Array.isArray(p.subjects) &&
-        p.subjects.length > 0
-      ) {
-        await supabase.from('profiles').update({ onboarding_complete: true }).eq('id', userId);
-      }
+      const conversation =
+        messages.map((m) => `${m.role}: ${m.content}`).join('\n') + `\nassistant: ${message}`;
+      const extracted = await extractOnboardingProfile(conversation);
+
+      const patch: Record<string, unknown> = { id: userId };
+      if (extracted.name) patch.name = extracted.name;
+      if (extracted.grade) patch.grade = extracted.grade;
+      if (extracted.board) patch.board = extracted.board;
+      if (extracted.subjects.length > 0) patch.subjects = extracted.subjects;
+
+      // Upsert whatever we have so far, then mark complete once all four exist.
+      const complete =
+        !!extracted.name && !!extracted.grade && !!extracted.board && extracted.subjects.length > 0;
+      await supabase.from('profiles').upsert({ ...patch, ...(complete ? { onboarding_complete: true } : {}) });
     }
 
     res.json({ message });
