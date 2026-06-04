@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Icon } from '../ui/Icon';
 import { Avatar } from '../ui/Avatar';
 import { Wordmark } from './Wordmark';
 import { useAuth } from '../../contexts/AuthContext';
+import { signOut } from '../../lib/auth';
 
 const TABS = [
   { id: 'home', path: '/', label: 'Home', icon: 'home' },
@@ -17,6 +18,25 @@ export function Navbar() {
   const { pathname } = useLocation();
   const { profile } = useAuth();
   const [unread] = useState(2);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onClickOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onClickOutside);
+    return () => document.removeEventListener('mousedown', onClickOutside);
+  }, []);
+
+  const handleSignOut = async () => {
+    setMenuOpen(false);
+    try {
+      await signOut();
+    } finally {
+      navigate('/login', { replace: true });
+    }
+  };
 
   const isActive = (tab: typeof TABS[number]) => {
     if (tab.id === 'home') return pathname === '/';
@@ -57,12 +77,40 @@ export function Navbar() {
               <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-brand rounded-full" />
             )}
           </button>
-          <button
-            onClick={() => navigate('/progress')}
-            className="hover:opacity-80 transition-opacity"
-          >
-            <Avatar name={profile?.name ?? 'Student'} size={30} />
-          </button>
+          <div className="relative" ref={menuRef}>
+            <button
+              onClick={() => setMenuOpen((o) => !o)}
+              className="hover:opacity-80 transition-opacity block"
+            >
+              <Avatar name={profile?.name ?? 'Student'} size={30} />
+            </button>
+
+            {menuOpen && (
+              <div className="absolute right-0 mt-2 w-48 bg-elev border border-border rounded-xl shadow-lg overflow-hidden py-1 z-50">
+                <div className="px-3 py-2 border-b border-border">
+                  <p className="text-[13px] font-medium text-ink truncate">{profile?.name ?? 'Student'}</p>
+                  <p className="text-[11px] text-ink4">
+                    {profile?.grade ? `Grade ${profile.grade}` : 'Student'}
+                    {profile?.board ? ` · ${profile.board}` : ''}
+                  </p>
+                </div>
+                <button
+                  onClick={() => { setMenuOpen(false); navigate('/settings'); }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] text-ink2 hover:bg-white/5 transition-colors"
+                >
+                  <Icon name="settings" size={15} />
+                  Settings
+                </button>
+                <button
+                  onClick={() => void handleSignOut()}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] text-danger hover:bg-danger/10 transition-colors"
+                >
+                  <Icon name="log-out" size={15} />
+                  Sign out
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

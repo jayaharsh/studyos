@@ -9,6 +9,7 @@ import { HomePage } from './pages/HomePage';
 import { CoursesPage, CourseDetailPage } from './pages/CoursesPage';
 import { PlanPage } from './pages/PlanPage';
 import { ProgressPage } from './pages/ProgressPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { StudySessionPage } from './pages/StudySessionPage';
 import { useAppStore } from './store/useAppStore';
 
@@ -116,6 +117,7 @@ function AppRoutes() {
         <Route path="courses/:courseId" element={<CourseDetailPage />} />
         <Route path="plan" element={<PlanPage />} />
         <Route path="progress" element={<ProgressPage />} />
+        <Route path="settings" element={<SettingsPage />} />
         <Route path="tutor" element={<Navigate to="/" replace />} />
       </Route>
 
