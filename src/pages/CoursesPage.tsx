@@ -6,54 +6,166 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { SubjectDot } from '../components/ui/SubjectDot';
-import { SubjectChip } from '../components/ui/SubjectChip';
-import { MarksTrend } from '../components/ui/MarksTrend';
 import { SectionTitle } from '../components/ui/SectionTitle';
+import { MarksTrend } from '../components/ui/MarksTrend';
 import { PageWrapper } from '../components/layout/PageWrapper';
-import { COURSES, SYLLABUS_TOTALS } from '../data/mockData';
-import type { Course, Assessment } from '../types';
+import {
+  useCourses,
+  useCourse,
+  useAssessments,
+  courseProgress,
+  nextChapterName,
+  type DbChapter,
+  type DbAssessment,
+} from '../hooks/useStudyData';
 
-function scorePct(a: Assessment): number {
+// ── Shared bits ───────────────────────────────────────────────────────────────
+
+const STATUS_TONE: Record<DbChapter['status'], 'ok' | 'brand' | 'neutral'> = {
+  done: 'ok',
+  in_progress: 'brand',
+  next: 'neutral',
+  locked: 'neutral',
+};
+
+function scorePct(a: DbAssessment): number {
   return Math.round((a.scored / Math.max(a.total, 1)) * 100);
 }
 
-function formatDate(iso: string): string {
+function formatDate(iso: string | null): string {
   if (!iso) return '—';
   return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
-function weakestAssessment(course: Course): string {
-  if (!course.assessments.length) return 'Not assessed yet';
-  const worst = course.assessments.reduce((a, b) => (scorePct(a) < scorePct(b) ? a : b));
-  return `${worst.name} (${scorePct(worst)}%)`;
+function LoadingState() {
+  return (
+    <PageWrapper>
+      <div className="flex flex-col gap-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="h-20 rounded-xl bg-elev border border-border animate-pulse" />
+        ))}
+      </div>
+    </PageWrapper>
+  );
 }
 
-function SyllabusMap({ course }: { course: Course }) {
-  const [expanded, setExpanded] = useState<string[]>([course.chapters[0]?.id ?? '']);
+function EmptyCourses() {
+  const navigate = useNavigate();
+  return (
+    <PageWrapper>
+      <h1 className="text-[22px] font-semibold tracking-tighter2 mb-6">Courses</h1>
+      <Card padded className="text-center py-12">
+        <div className="w-12 h-12 rounded-2xl bg-brand/15 flex items-center justify-center mx-auto mb-4">
+          <Icon name="upload" size={22} className="text-brand" />
+        </div>
+        <p className="text-[15px] font-medium text-ink mb-1">No courses yet</p>
+        <p className="text-[13px] text-ink3 mb-5 max-w-xs mx-auto">
+          Upload a chapter PDF on the home screen and the AI will set up your course,
+          chapters, and study plan automatically.
+        </p>
+        <Button variant="primary" size="md" onClick={() => navigate('/')}>
+          <Icon name="sparkles" size={15} /> Go to AI chat
+        </Button>
+      </Card>
+    </PageWrapper>
+  );
+}
+
+// ── Courses list ──────────────────────────────────────────────────────────────
+
+export function CoursesPage() {
+  const navigate = useNavigate();
+  const { data: courses, isLoading, isError } = useCourses();
+
+  if (isLoading) return <LoadingState />;
+  if (isError) {
+    return (
+      <PageWrapper>
+        <p className="text-danger text-[13.5px]">Couldn't load your courses. Try refreshing.</p>
+      </PageWrapper>
+    );
+  }
+  if (!courses || courses.length === 0) return <EmptyCourses />;
+
+  const totalChapters = courses.reduce((n, c) => n + c.chapters.length, 0);
+  const doneChapters = courses.reduce(
+    (n, c) => n + c.chapters.filter((ch) => ch.status === 'done').length,
+    0
+  );
+  const syllabusPct = totalChapters ? Math.round((doneChapters / totalChapters) * 100) : 0;
+
+  return (
+    <PageWrapper>
+      <div className="flex items-center justify-between mb-2">
+        <h1 className="text-[22px] font-semibold tracking-tighter2">Courses</h1>
+        <div className="text-[12px] text-ink4"><span className="ring-num">{syllabusPct}%</span> covered</div>
+      </div>
+      <p className="text-[13.5px] text-ink3 mb-6">
+        {courses.length} course{courses.length === 1 ? '' : 's'} · {doneChapters}/{totalChapters} chapters done
+      </p>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        {courses.map((course) => {
+          const pct = courseProgress(course);
+          const done = course.chapters.filter((ch) => ch.status === 'done').length;
+          return (
+            <Card
+              key={course.id}
+              hover
+              padded
+              className="cursor-pointer"
+              onClick={() => navigate(`/courses/${course.id}`)}
+            >
+              <div className="flex items-start gap-3 mb-3">
+                <SubjectDot subject={course.name} size={36} />
+                <div className="flex-1 min-w-0">
+                  <p className="text-[14px] font-semibold text-ink line-clamp-1">{course.name}</p>
+                  <p className="text-[12px] text-ink4 mt-0.5 line-clamp-1">
+                    Next: {nextChapterName(course)}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center justify-between text-[11.5px] text-ink4 mb-2">
+                <span>{done}/{course.chapters.length} chapters</span>
+                <span className="ring-num">{pct}%</span>
+              </div>
+              <ProgressBar value={pct} size="sm" tone={pct >= 80 ? 'ok' : 'brand'} />
+              {course.textbook && (
+                <div className="flex items-center gap-2 mt-3">
+                  <Badge tone="neutral" size="xs">{course.textbook}</Badge>
+                </div>
+              )}
+            </Card>
+          );
+        })}
+      </div>
+    </PageWrapper>
+  );
+}
+
+// ── Course detail ─────────────────────────────────────────────────────────────
+
+function SyllabusMap({ chapters }: { chapters: DbChapter[] }) {
+  const sorted = [...chapters].sort((a, b) => a.order_index - b.order_index);
+  const [expanded, setExpanded] = useState<string[]>([sorted[0]?.id ?? '']);
 
   const toggle = (id: string) =>
     setExpanded((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
+  if (sorted.length === 0) {
+    return (
+      <Card padded className="text-center py-8">
+        <p className="text-[13px] text-ink3">No chapters yet for this course.</p>
+      </Card>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-2">
-      {course.chapters.map((ch) => {
+      {sorted.map((ch) => {
         const open = expanded.includes(ch.id);
-        const topicCount = ch.topics.length;
-        const doneCount =
-          ch.status === 'done'
-            ? topicCount
-            : ch.topicStatus
-            ? Object.values(ch.topicStatus).filter(Boolean).length
-            : 0;
-        const pct = topicCount > 0 ? Math.round((doneCount / topicCount) * 100) : 0;
-
-        const statusTone: Record<typeof ch.status, 'ok' | 'brand' | 'neutral'> = {
-          done: 'ok',
-          in_progress: 'brand',
-          next: 'neutral',
-          locked: 'neutral',
-        };
-
+        const topics = ch.topics ?? [];
+        const done = ch.status === 'done';
         return (
           <Card key={ch.id} padded>
             <button className="w-full flex items-center gap-3 text-left" onClick={() => toggle(ch.id)}>
@@ -61,35 +173,30 @@ function SyllabusMap({ course }: { course: Course }) {
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-[13.5px] font-medium text-ink">{ch.name}</span>
                   <div className="flex items-center gap-2">
-                    <Badge tone={statusTone[ch.status]} size="xs">
+                    <Badge tone={STATUS_TONE[ch.status]} size="xs">
                       {ch.status.replace('_', ' ')}
                     </Badge>
-                    <span className="text-[11px] text-ink4 ring-num">{doneCount}/{topicCount}</span>
+                    <span className="text-[11px] text-ink4 ring-num">{topics.length} topics</span>
                   </div>
                 </div>
                 {ch.status !== 'locked' && (
-                  <ProgressBar value={pct} size="sm" tone={ch.status === 'done' ? 'ok' : 'brand'} />
+                  <ProgressBar value={done ? 100 : 0} size="sm" tone={done ? 'ok' : 'brand'} />
                 )}
               </div>
               <Icon name={open ? 'chevron-up' : 'chevron-down'} size={14} className="text-ink4 flex-shrink-0" />
             </button>
-            {open && (
+            {open && topics.length > 0 && (
               <div className="mt-3 flex flex-col gap-1 pl-1">
-                {ch.topics.map((topic) => {
-                  const done =
-                    ch.status === 'done' ||
-                    (ch.topicStatus ? ch.topicStatus[topic] === true : false);
-                  return (
-                    <div key={topic} className="flex items-center gap-2 py-1">
-                      <div className={`w-4 h-4 rounded flex items-center justify-center border ${done ? 'bg-ok border-ok' : 'border-border bg-elev'}`}>
-                        {done && <Icon name="check" size={10} className="text-white" />}
-                      </div>
-                      <span className={`text-[13px] flex-1 ${done ? 'text-ink3 line-through' : 'text-ink2'}`}>
-                        {topic}
-                      </span>
+                {topics.map((topic) => (
+                  <div key={topic} className="flex items-center gap-2 py-1">
+                    <div className={`w-4 h-4 rounded flex items-center justify-center border ${done ? 'bg-ok border-ok' : 'border-border bg-elev'}`}>
+                      {done && <Icon name="check" size={10} className="text-white" />}
                     </div>
-                  );
-                })}
+                    <span className={`text-[13px] flex-1 ${done ? 'text-ink3 line-through' : 'text-ink2'}`}>
+                      {topic}
+                    </span>
+                  </div>
+                ))}
               </div>
             )}
           </Card>
@@ -99,12 +206,13 @@ function SyllabusMap({ course }: { course: Course }) {
   );
 }
 
-function PerformanceTab({ course }: { course: Course }) {
-  const assessments = course.assessments;
-  const trendData = assessments.slice(-6).map((a) => ({
-    label: a.name.slice(0, 6),
-    pct: scorePct(a),
-  }));
+function PerformanceTab({ courseId }: { courseId: string }) {
+  const { data: all } = useAssessments();
+  const assessments = (all ?? []).filter((a) => a.course_id === courseId);
+  const trendData = [...assessments]
+    .reverse()
+    .slice(-6)
+    .map((a) => ({ label: a.name.slice(0, 6), pct: scorePct(a) }));
 
   return (
     <div className="flex flex-col gap-6">
@@ -118,7 +226,7 @@ function PerformanceTab({ course }: { course: Course }) {
         {assessments.length === 0 ? (
           <Card padded className="text-center py-8">
             <Icon name="file-check" size={24} className="text-ink4 mx-auto mb-2" />
-            <p className="text-[13px] text-ink3">No assessments yet</p>
+            <p className="text-[13px] text-ink3">No assessments yet. Tell the AI your test scores to track them here.</p>
           </Card>
         ) : (
           assessments.map((a) => {
@@ -133,7 +241,7 @@ function PerformanceTab({ course }: { course: Course }) {
                   <p className="text-[11.5px] text-ink4">{a.scored}/{a.total} · {formatDate(a.date)}</p>
                 </div>
                 <Badge tone={pct >= 80 ? 'ok' : pct >= 60 ? 'brand' : 'danger'} size="xs">
-                  {pct >= 80 ? 'Pass' : pct >= 60 ? 'Fair' : 'Needs work'}
+                  {pct >= 80 ? 'Strong' : pct >= 60 ? 'Fair' : 'Needs work'}
                 </Badge>
               </Card>
             );
@@ -148,16 +256,20 @@ export function CourseDetailPage() {
   const { courseId } = useParams<{ courseId: string }>();
   const navigate = useNavigate();
   const [tab, setTab] = useState<'syllabus' | 'performance'>('syllabus');
+  const { data: course, isLoading } = useCourse(courseId);
 
-  const course = COURSES.find((c) => c.id === courseId);
+  if (isLoading) return <LoadingState />;
   if (!course) {
     return (
       <PageWrapper>
-        <p className="text-ink3">Course not found.</p>
-        <Button variant="ghost" size="sm" onClick={() => navigate('/courses')}>Back</Button>
+        <p className="text-ink3 mb-3">Course not found.</p>
+        <Button variant="ghost" size="sm" onClick={() => navigate('/courses')}>Back to courses</Button>
       </PageWrapper>
     );
   }
+
+  const pct = courseProgress(course);
+  const done = course.chapters.filter((c) => c.status === 'done').length;
 
   return (
     <PageWrapper>
@@ -170,13 +282,9 @@ export function CourseDetailPage() {
         <div className="flex-1">
           <h1 className="text-[20px] font-semibold tracking-tighter2 text-ink mb-2">{course.name}</h1>
           <div className="flex items-center gap-4 text-[12px] text-ink4 flex-wrap">
-            <span className="flex items-center gap-1"><Icon name="list" size={12} />{course.chaptersTotal} chapters</span>
-            <span className="flex items-center gap-1"><Icon name="check-circle" size={12} />{course.chaptersDone} done</span>
-            {course.assessments.length > 0 && (
-              <span className="flex items-center gap-1 text-warn">
-                <Icon name="alert-triangle" size={12} />Weakest: {weakestAssessment(course)}
-              </span>
-            )}
+            <span className="flex items-center gap-1"><Icon name="list" size={12} />{course.chapters.length} chapters</span>
+            <span className="flex items-center gap-1"><Icon name="check-circle" size={12} />{done} done</span>
+            {course.textbook && <span className="flex items-center gap-1"><Icon name="book-open" size={12} />{course.textbook}</span>}
           </div>
         </div>
       </div>
@@ -184,10 +292,10 @@ export function CourseDetailPage() {
       <Card padded className="mb-6">
         <div className="flex items-center justify-between mb-1.5">
           <span className="text-[13px] text-ink3">Overall progress</span>
-          <span className="text-[12px] text-ink4 ring-num">{course.progress}%</span>
+          <span className="text-[12px] text-ink4 ring-num">{pct}%</span>
         </div>
-        <ProgressBar value={course.progress} tone={course.progress >= 80 ? 'ok' : 'brand'} />
-        <p className="text-[12px] text-ink4 mt-2">Up next: <span className="text-ink2 font-medium">{course.nextChapter}</span></p>
+        <ProgressBar value={pct} tone={pct >= 80 ? 'ok' : 'brand'} />
+        <p className="text-[12px] text-ink4 mt-2">Up next: <span className="text-ink2 font-medium">{nextChapterName(course)}</span></p>
       </Card>
 
       <div className="flex gap-1 bg-elev border border-border rounded-xl p-1 mb-6 w-fit">
@@ -198,56 +306,7 @@ export function CourseDetailPage() {
         ))}
       </div>
 
-      {tab === 'syllabus' ? <SyllabusMap course={course} /> : <PerformanceTab course={course} />}
-    </PageWrapper>
-  );
-}
-
-export function CoursesPage() {
-  const navigate = useNavigate();
-  const [filter, setFilter] = useState('All');
-  const syllabusPct = Math.round((SYLLABUS_TOTALS.done / Math.max(SYLLABUS_TOTALS.total, 1)) * 100);
-  const subjects = ['All', ...COURSES.map((c) => c.name)];
-  const filtered = filter === 'All' ? COURSES : COURSES.filter((c) => c.name === filter);
-
-  return (
-    <PageWrapper>
-      <div className="flex items-center justify-between mb-2">
-        <h1 className="text-[22px] font-semibold tracking-tighter2">Courses</h1>
-        <div className="text-[12px] text-ink4"><span className="ring-num">{syllabusPct}%</span> covered</div>
-      </div>
-      <p className="text-[13.5px] text-ink3 mb-6">
-        {COURSES.length} courses · {SYLLABUS_TOTALS.done}/{SYLLABUS_TOTALS.total} chapters done
-      </p>
-
-      <div className="flex flex-wrap gap-2 mb-6">
-        {subjects.map((s) => (
-          <SubjectChip key={s} subject={s} selected={filter === s} onClick={() => setFilter(s)} />
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-        {filtered.map((course) => (
-          <Card key={course.id} hover padded className="cursor-pointer" onClick={() => navigate(`/courses/${course.id}`)}>
-            <div className="flex items-start gap-3 mb-3">
-              <SubjectDot subject={course.name} size={36} />
-              <div className="flex-1 min-w-0">
-                <p className="text-[14px] font-semibold text-ink line-clamp-1">{course.name}</p>
-                <p className="text-[12px] text-ink4 mt-0.5 line-clamp-1">Next: {course.nextChapter}</p>
-              </div>
-            </div>
-            <div className="flex items-center justify-between text-[11.5px] text-ink4 mb-2">
-              <span>{course.chaptersDone}/{course.chaptersTotal} chapters</span>
-              <span className="ring-num">{course.progress}%</span>
-            </div>
-            <ProgressBar value={course.progress} size="sm" tone={course.progress >= 80 ? 'ok' : 'brand'} />
-            <div className="flex items-center gap-2 mt-3">
-              {course.assessments.length > 0 && <Badge tone="brand" size="xs">{course.assessments.length} tests</Badge>}
-              <Badge tone="neutral" size="xs">{course.lastStudiedDaysAgo === 0 ? 'Today' : `${course.lastStudiedDaysAgo}d ago`}</Badge>
-            </div>
-          </Card>
-        ))}
-      </div>
+      {tab === 'syllabus' ? <SyllabusMap chapters={course.chapters} /> : <PerformanceTab courseId={course.id} />}
     </PageWrapper>
   );
 }
