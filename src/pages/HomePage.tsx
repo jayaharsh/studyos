@@ -10,6 +10,7 @@ import { PageWrapper } from '../components/layout/PageWrapper';
 import { useAuth } from '../contexts/AuthContext';
 import { useAppStore } from '../store/useAppStore';
 import { sendChat, sendPdf, ChatError } from '../lib/api';
+import { fetchMessages, saveMessages } from '../lib/messages';
 import { STREAK_COUNT, WEEKLY_HOURS, SYLLABUS_TOTALS } from '../data/mockData';
 import type { Session } from '../types';
 
@@ -100,6 +101,16 @@ export function HomePage() {
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  // Load persisted conversation on mount.
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    fetchMessages(user.id).then((history) => {
+      if (active && history.length > 0) setMessages(history);
+    });
+    return () => { active = false; };
+  }, [user]);
+
   useEffect(() => {
     // Scroll only the inner messages container — never the whole window.
     const el = scrollRef.current;
@@ -121,6 +132,10 @@ export function HomePage() {
         user.id
       );
       setMessages((prev) => [...prev, { role: 'assistant', content: reply }]);
+      void saveMessages(user.id, [
+        { role: 'user', content: text },
+        { role: 'assistant', content: reply },
+      ]);
     } catch (err) {
       const code = err instanceof ChatError ? err.code : 'SERVER';
       const detail = err instanceof ChatError ? err.message : '';
@@ -131,6 +146,7 @@ export function HomePage() {
           ? "You've hit the rate limit (15 req/min on free tier). Wait a moment and try again."
           : `AI error: ${detail || 'unknown — check server terminal'}`;
       setMessages((prev) => [...prev, { role: 'assistant', content }]);
+      void saveMessages(user.id, [{ role: 'user', content: text }]);
     } finally {
       setLoading(false);
     }
@@ -150,11 +166,16 @@ export function HomePage() {
     e.target.value = ''; // allow re-selecting the same file
     if (!file || loading || !user) return;
 
-    setMessages((prev) => [...prev, { role: 'user', content: `📄 Uploaded: ${file.name}` }]);
+    const uploadMsg = `📄 Uploaded: ${file.name}`;
+    setMessages((prev) => [...prev, { role: 'user', content: uploadMsg }]);
     setLoading(true);
     try {
       const reply = await sendPdf(file, user.id);
       setMessages((prev) => [...prev, { role: 'assistant', content: reply }]);
+      void saveMessages(user.id, [
+        { role: 'user', content: uploadMsg },
+        { role: 'assistant', content: reply },
+      ]);
     } catch (err) {
       const code = err instanceof ChatError ? err.code : 'SERVER';
       const detail = err instanceof ChatError ? err.message : '';
