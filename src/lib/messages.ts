@@ -6,13 +6,13 @@ export interface StoredMessage {
 }
 
 /**
- * Load the full conversation for a user, oldest first.
+ * Load the messages for one conversation, oldest first.
  */
-export async function fetchMessages(userId: string): Promise<StoredMessage[]> {
+export async function fetchMessages(conversationId: string): Promise<StoredMessage[]> {
   const { data, error } = await supabase
     .from('messages')
     .select('role, content')
-    .eq('user_id', userId)
+    .eq('conversation_id', conversationId)
     .order('created_at', { ascending: true });
   if (error) {
     console.error('[messages] fetch failed:', error.message);
@@ -22,19 +22,20 @@ export async function fetchMessages(userId: string): Promise<StoredMessage[]> {
 }
 
 /**
- * Persist one or more messages for a user. Fire-and-forget friendly.
+ * Persist one or more messages into a conversation. Fire-and-forget friendly.
  */
-export async function saveMessages(userId: string, msgs: StoredMessage[]): Promise<void> {
+export async function saveMessages(
+  userId: string,
+  conversationId: string,
+  msgs: StoredMessage[]
+): Promise<void> {
   if (msgs.length === 0) return;
-  const rows = msgs.map((m) => ({ user_id: userId, role: m.role, content: m.content }));
+  const rows = msgs.map((m) => ({
+    user_id: userId,
+    conversation_id: conversationId,
+    role: m.role,
+    content: m.content,
+  }));
   const { error } = await supabase.from('messages').insert(rows);
   if (error) console.error('[messages] save failed:', error.message);
-}
-
-/**
- * Delete the whole conversation for a user (used by "clear chat").
- */
-export async function clearMessages(userId: string): Promise<void> {
-  const { error } = await supabase.from('messages').delete().eq('user_id', userId);
-  if (error) console.error('[messages] clear failed:', error.message);
 }
