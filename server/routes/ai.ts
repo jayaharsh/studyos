@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { chatWithTools, analyzeChapterText, extractOnboardingProfile } from '../lib/ai.js';
 import { buildSystemPrompt, buildOnboardingSystemPrompt } from '../lib/systemPrompt.js';
 import { tools } from '../lib/tools.js';
-import { extractPdfText, uploadChapterPdf } from '../lib/pdf.js';
+import { extractPdfText, uploadChapterPdf, getSignedPdfUrl } from '../lib/pdf.js';
 
 export const aiRouter = Router();
 
@@ -236,5 +236,33 @@ aiRouter.post('/analyze-pdf', async (req: Request, res: Response): Promise<void>
     const detail = err instanceof Error ? err.message : String(err);
     console.error('[ai/analyze-pdf]', detail);
     res.status(500).json({ error: 'PDF analysis failed', detail });
+  }
+});
+
+// ── POST /api/ai/document-url ─────────────────────────────────────────────────
+// Returns a short-lived signed URL so the frontend can open a stored PDF.
+
+aiRouter.post('/document-url', async (req: Request, res: Response): Promise<void> => {
+  const { path, userId } = req.body as { path: string; userId: string };
+  if (!path || !userId) {
+    res.status(400).json({ error: 'path and userId are required' });
+    return;
+  }
+  // Only allow signing files inside the user's own folder ({userId}/...).
+  if (!path.startsWith(`${userId}/`)) {
+    res.status(403).json({ error: 'Forbidden' });
+    return;
+  }
+  try {
+    const url = await getSignedPdfUrl(path, 3600);
+    if (!url) {
+      res.status(404).json({ error: 'File not found' });
+      return;
+    }
+    res.json({ url });
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    console.error('[ai/document-url]', detail);
+    res.status(500).json({ error: 'Could not sign document', detail });
   }
 });

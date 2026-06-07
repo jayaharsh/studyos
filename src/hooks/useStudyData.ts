@@ -129,6 +129,24 @@ export function useSessions() {
   });
 }
 
+export function useDocuments(courseId: string | undefined) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ['documents', courseId, user?.id],
+    enabled: !!user && !!courseId,
+    queryFn: async (): Promise<DbDocument[]> => {
+      const { data, error } = await supabase
+        .from('documents')
+        .select('*')
+        .eq('user_id', user!.id)
+        .eq('course_id', courseId!)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as DbDocument[];
+    },
+  });
+}
+
 export function useAssessments() {
   const { user } = useAuth();
   return useQuery({

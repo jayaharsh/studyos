@@ -44,6 +44,20 @@ function fileToBase64(file: File): Promise<string> {
 }
 
 /**
+ * Get a short-lived signed URL to open a stored PDF.
+ */
+export async function getDocumentUrl(path: string, userId: string): Promise<string> {
+  const res = await fetch(`${SERVER_URL}/api/ai/document-url`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path, userId }),
+  });
+  if (!res.ok) throw new Error(`Could not open document (${res.status})`);
+  const data = (await res.json()) as { url: string };
+  return data.url;
+}
+
+/**
  * Upload a chapter PDF for analysis. Returns the AI's chat reply.
  */
 export async function sendPdf(file: File, userId: string): Promise<string> {

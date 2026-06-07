@@ -98,10 +98,12 @@ export function HomePage() {
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    // Scroll only the inner messages container — never the whole window.
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
   }, [messages, loading]);
 
   const send = async () => {
@@ -176,7 +178,7 @@ export function HomePage() {
       {/* ── AI Chat — fills viewport below navbar ── */}
       <div className="h-[calc(100vh-3.5rem)] flex flex-col">
         {/* Messages scroll area */}
-        <div className="flex-1 overflow-y-auto">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto">
           <div className="max-w-[760px] mx-auto px-6 py-6 flex flex-col gap-3">
             {messages.map((m, i) => (
               <MessageBubble key={i} msg={m} />
@@ -188,7 +190,6 @@ export function HomePage() {
                 </div>
               </div>
             )}
-            <div ref={bottomRef} />
           </div>
         </div>
 

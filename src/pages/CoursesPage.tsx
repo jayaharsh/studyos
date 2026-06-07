@@ -13,11 +13,14 @@ import {
   useCourses,
   useCourse,
   useAssessments,
+  useDocuments,
   courseProgress,
   nextChapterName,
   type DbChapter,
   type DbAssessment,
 } from '../hooks/useStudyData';
+import { useAuth } from '../contexts/AuthContext';
+import { getDocumentUrl } from '../lib/api';
 
 // ── Shared bits ───────────────────────────────────────────────────────────────
 
@@ -252,6 +255,55 @@ function PerformanceTab({ courseId }: { courseId: string }) {
   );
 }
 
+function Materials({ courseId }: { courseId: string }) {
+  const { user } = useAuth();
+  const { data: docs } = useDocuments(courseId);
+  const [opening, setOpening] = useState<string | null>(null);
+
+  if (!docs || docs.length === 0) return null;
+
+  const open = async (id: string, path: string) => {
+    if (!user) return;
+    setOpening(id);
+    try {
+      const url = await getDocumentUrl(path, user.id);
+      window.open(url, '_blank', 'noopener');
+    } catch {
+      // no-op; could surface a toast later
+    } finally {
+      setOpening(null);
+    }
+  };
+
+  return (
+    <Card padded className="mb-6">
+      <p className="text-[13px] font-medium text-ink2 mb-3">Materials</p>
+      <div className="flex flex-col gap-2">
+        {docs.map((d) => {
+          const filename = d.file_url.split('/').pop()?.replace(/^\d+-/, '') ?? 'Document.pdf';
+          return (
+            <button
+              key={d.id}
+              onClick={() => void open(d.id, d.file_url)}
+              disabled={opening === d.id}
+              className="flex items-center gap-3 p-2.5 rounded-lg border border-border hover:border-brand/40 hover:bg-white/5 transition-colors text-left disabled:opacity-50"
+            >
+              <div className="w-8 h-8 rounded-lg bg-danger/15 flex items-center justify-center flex-shrink-0">
+                <Icon name="file-text" size={15} className="text-danger" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-[13px] font-medium text-ink truncate">{filename}</p>
+                <p className="text-[11px] text-ink4">PDF · uploaded chapter</p>
+              </div>
+              <Icon name={opening === d.id ? 'loader' : 'external-link'} size={15} className="text-ink4 flex-shrink-0" />
+            </button>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
 export function CourseDetailPage() {
   const { courseId } = useParams<{ courseId: string }>();
   const navigate = useNavigate();
@@ -297,6 +349,8 @@ export function CourseDetailPage() {
         <ProgressBar value={pct} tone={pct >= 80 ? 'ok' : 'brand'} />
         <p className="text-[12px] text-ink4 mt-2">Up next: <span className="text-ink2 font-medium">{nextChapterName(course)}</span></p>
       </Card>
+
+      <Materials courseId={course.id} />
 
       <div className="flex gap-1 bg-elev border border-border rounded-xl p-1 mb-6 w-fit">
         {(['syllabus', 'performance'] as const).map((t) => (
