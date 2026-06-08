@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { createClient } from '@supabase/supabase-js';
-import { chatWithTools, analyzeChapterText, extractOnboardingProfile } from '../lib/ai.js';
+import { chatWithTools, analyzeChapterText, extractOnboardingProfile, generateQuizFromText, generateQuizFeedback } from '../lib/ai.js';
 import { buildSystemPrompt, buildOnboardingSystemPrompt } from '../lib/systemPrompt.js';
 import { tools } from '../lib/tools.js';
 import { extractPdfText, uploadChapterPdf, getSignedPdfUrl } from '../lib/pdf.js';
@@ -264,5 +264,121 @@ aiRouter.post('/document-url', async (req: Request, res: Response): Promise<void
     const detail = err instanceof Error ? err.message : String(err);
     console.error('[ai/document-url]', detail);
     res.status(500).json({ error: 'Could not sign document', detail });
+  }
+});
+
+// ── POST /api/ai/generate-quiz ────────────────────────────────────────────────
+// Fetches the chapter's extracted PDF text and generates 5 MCQ questions.
+
+aiRouter.post('/generate-quiz', async (req: Request, res: Response): Promise<void> => {
+  const { chapterId, userId } = req.body as { chapterId: string; userId: string };
+  if (!chapterId || !userId) {
+    res.status(400).json({ error: 'chapterId and userId are required' });
+    return;
+  }
+
+  try {
+    // Fetch document with extracted text (verify ownership via user_id)
+    const { data: doc, error: docErr } = await supabase
+      .from('documents')
+      .select('extracted_text, extracted_topics')
+      .eq('chapter_id', chapterId)
+      .eq('user_id', userId)
+      .not('extracted_text', 'is', null)
+      .maybeSingle();
+
+    if (docErr) throw new Error(docErr.message);
+    if (!doc?.extracted_text) {
+      res.status(404).json({ error: 'No text found for this chapter. Upload the chapter PDF first.' });
+      return;
+    }
+
+    // Fetch chapter metadata
+    const { data: chapter, error: chErr } = await supabase
+      .from('chapters')
+      .select('name, topics')
+      .eq('id', chapterId)
+      .single();
+
+    if (chErr || !chapter) {
+      res.status(404).json({ error: 'Chapter not found' });
+      return;
+    }
+
+    const questions = await generateQuizFromText(
+      chapter.name as string,
+      ((chapter.topics ?? doc.extracted_topics ?? []) as string[]),
+      doc.extracted_text as string
+    );
+
+    if (questions.length === 0) {
+      res.status(500).json({ error: 'Quiz generation failed — model returned no valid questions' });
+      return;
+    }
+
+    res.json({ chapterName: chapter.name, questions });
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    console.error('[ai/generate-quiz]', detail);
+    res.status(500).json({ error: 'Quiz generation failed', detail });
+  }
+});
+
+// ── POST /api/ai/grade-quiz ───────────────────────────────────────────────────
+// Grades student answers, generates feedback, logs to assessments table.
+
+aiRouter.post('/grade-quiz', async (req: Request, res: Response): Promise<void> => {
+  const { userId, courseId, chapterId, chapterName, questions, studentAnswers } = req.body as {
+    userId: string;
+    courseId: string | null;
+    chapterId: string;
+    chapterName: string;
+    questions: Array<{ id: string; topic: string; correctIndex: number }>;
+    studentAnswers: number[];
+  };
+
+  if (!userId || !chapterId || !Array.isArray(questions) || !Array.isArray(studentAnswers)) {
+    res.status(400).json({ error: 'userId, chapterId, questions, and studentAnswers are required' });
+    return;
+  }
+  if (questions.length !== studentAnswers.length) {
+    res.status(400).json({ error: 'questions and studentAnswers must have the same length' });
+    return;
+  }
+
+  try {
+    const scored = questions.filter((q, i) => q.correctIndex === studentAnswers[i]).length;
+    const total  = questions.length;
+
+    // Collect unique topics for questions the student answered wrong
+    const weakTopics = [
+      ...new Set(
+        questions
+          .filter((q, i) => q.correctIndex !== studentAnswers[i])
+          .map((q) => q.topic)
+          .filter(Boolean)
+      ),
+    ];
+
+    const feedback = await generateQuizFeedback(chapterName, scored, total, weakTopics);
+
+    // Log to assessments — topics_tested = weak topics so the AI system prompt
+    // surfaces them as specific revision targets in future conversations
+    const { error: insertErr } = await supabase.from('assessments').insert({
+      user_id:       userId,
+      course_id:     courseId ?? null,
+      name:          `${chapterName} — Quiz`,
+      scored,
+      total,
+      topics_tested: weakTopics,
+      date:          new Date().toISOString().split('T')[0],
+    });
+    if (insertErr) console.error('[ai/grade-quiz] assessment insert failed:', insertErr.message);
+
+    res.json({ scored, total, weakTopics, feedback });
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    console.error('[ai/grade-quiz]', detail);
+    res.status(500).json({ error: 'Grading failed', detail });
   }
 });
