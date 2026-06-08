@@ -5,7 +5,29 @@
 
 ---
 
-## ✅ Done
+## ✅ Shipped (Jun 2026 — recent session)
+
+- **AI provider is Groq** (`llama-3.3-70b-versatile`), NOT Gemini/Anthropic. Gemini free tier was quota-0; Groq works. Model string in `server/lib/ai.ts`.
+- **PDF upload + analysis pipeline** — student uploads a chapter PDF → server extracts text (`pdf-parse` v2), stores file in Supabase Storage (`chapter-pdfs` bucket) + extracted text in `documents.extracted_text`, AI analyzes (subject/chapter/topics/estimated hours via JSON mode), creates `courses` + `chapters` rows, asks position → builds a dated plan in `study_sessions`.
+- **Courses + Plan pages wired to REAL Supabase data** (`src/hooks/useStudyData.ts` — React Query hooks). Mock data gone from these. (Progress page + HomePage metric cards still mock.)
+- **PDF viewer** — Course detail → Materials section opens stored PDFs via server-signed URL (`POST /api/ai/document-url`).
+- **Chat history persistence + multiple named conversations** (ChatGPT-style sidebar). Tables: `conversations`, `messages` (with `conversation_id`). Files: `src/lib/conversations.ts`, `src/lib/messages.ts`, rewritten `HomePage.tsx`.
+- **Settings page + avatar dropdown** (Settings / Sign out) — `src/pages/SettingsPage.tsx`.
+- **Onboarding made reliable** — server deterministically extracts grade/board/subjects/name from the conversation (`extractOnboardingProfile`) and marks `onboarding_complete`; `update_profile` upserts so missing rows get created.
+- **Auth deadlock fixed** — profile fetch deferred out of `onAuthStateChange` (was hanging).
+- **`onboarding_complete` column added** to profiles (was missing — root cause of redirect failures).
+- AI prompt hardened: never leak tool names, only call tools on actionable messages.
+- `concurrently` added — `npm run dev:all` runs client + server together.
+
+### ⚠️ STRATEGY PIVOT (important for fresh session)
+The **CBSE curriculum database is DEFERRED**, possibly dropped. The product now uses **PDF-upload-per-chapter** as the curriculum source (board-agnostic). The P0 "CBSE curriculum" / "seeding" items below are on hold — do NOT build them unless the founder revisits. Curriculum now comes from uploaded PDFs.
+
+### 🎯 NEXT TASK (founder's pick): Test/quiz generation
+The chapter's full text is already saved in `documents.extracted_text`. Build: AI generates a quiz from the chapter → student takes it → AI scores + flags weak topics → logs to `assessments`. This is the core comprehension differentiator.
+
+---
+
+## ✅ Done (earlier)
 
 - Vite + React + TypeScript setup
 - GitHub repo + Vercel deploy config
@@ -47,14 +69,15 @@
   - `set_textbook(subject, textbook)` — called during onboarding per subject
   - `seed_curriculum(grade, board, subjects)` — triggers course/chapter creation
 
-- [ ] **Install React Query** (`@tanstack/react-query`)
-  - Add QueryClientProvider to App.tsx
-  - Needed before wiring any page to Supabase
+- [x] **Install React Query** (`@tanstack/react-query`) ✅ Jun 2026
+  - QueryClientProvider wraps app in App.tsx
+  - Defaults: 30s staleTime, retry 1, no refetch on focus
 
-- [ ] **Verify Supabase RLS policies are active**
-  - Run in Supabase SQL editor: check that all tables have RLS enabled
-  - Add policies if missing: users can only read/write their own rows
-  - Currently unverified — could be a serious security gap
+- [x] **Verify Supabase RLS policies are active** ✅ VERIFIED Jun 2026
+  - All 7 tables have RLS enabled
+  - Every table has owner-scoped ALL policy (auth.uid() = user_id; chapters via parent course; profiles via id)
+  - with_check NULL is fine — Postgres reuses USING as the insert/update check
+  - No exposure: users can only access their own data
 
 - [ ] **Forgot password flow**
   - Add "Forgot password?" link to LoginPage
