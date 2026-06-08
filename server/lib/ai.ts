@@ -166,3 +166,108 @@ export async function chatWithTools(
   // Safety net — shouldn't reach here since the last round forces text
   return "Done — I've updated everything. What would you like to do next?";
 }
+
+// ── Quiz generation ───────────────────────────────────────────────────────────
+
+export interface QuizQuestion {
+  id: string;
+  question: string;
+  options: string[];    // exactly 4 items
+  correctIndex: number; // 0-based index into options[]
+  topic: string;        // which chapter topic this tests
+}
+
+/**
+ * Generate 5 MCQ questions from chapter text using JSON mode.
+ * Text is truncated to keep within token limits.
+ */
+export async function generateQuizFromText(
+  chapterName: string,
+  topics: string[],
+  extractedText: string
+): Promise<QuizQuestion[]> {
+  const text     = extractedText.slice(0, 20_000);
+  const topicList = topics.slice(0, 10).join(', ');
+
+  const response = await groq.chat.completions.create({
+    model: MODEL,
+    response_format: { type: 'json_object' },
+    messages: [
+      {
+        role: 'system',
+        content:
+          'You are an expert exam question generator for Indian high school students. ' +
+          'Given a chapter excerpt, generate exactly 5 multiple choice questions.\n' +
+          'Return ONLY this JSON object:\n' +
+          '{"questions":[{"id":"q1","question":"...","options":["A text","B text","C text","D text"],"correctIndex":0,"topic":"..."}]}\n\n' +
+          'Rules:\n' +
+          '- correctIndex is 0-based (0 = first option is correct, 1 = second, etc.)\n' +
+          '- Each question MUST test a DIFFERENT topic from the chapter\n' +
+          '- All four options must be plausible — no obviously wrong distractors\n' +
+          '- Questions test conceptual understanding, not rote memorization\n' +
+          '- Difficulty should match the depth of the chapter content',
+      },
+      {
+        role: 'user',
+        content:
+          `Chapter: ${chapterName}\n` +
+          `Key topics: ${topicList || 'as found in the text'}\n\n` +
+          `Chapter text:\n${text}`,
+      },
+    ],
+  });
+
+  const raw = response.choices[0].message.content ?? '{}';
+  let parsed: { questions?: unknown[] } = {};
+  try {
+    parsed = JSON.parse(raw) as { questions?: unknown[] };
+  } catch {
+    return [];
+  }
+
+  const items = Array.isArray(parsed.questions) ? parsed.questions : [];
+  return items
+    .filter((q): q is Record<string, unknown> => typeof q === 'object' && q !== null)
+    .slice(0, 5)
+    .map((q, i) => ({
+      id:           (q.id           as string | undefined) ?? `q${i + 1}`,
+      question:     (q.question     as string | undefined) ?? '',
+      options:      Array.isArray(q.options) ? (q.options as string[]).slice(0, 4) : [],
+      correctIndex: typeof q.correctIndex === 'number' ? q.correctIndex : 0,
+      topic:        (q.topic        as string | undefined) ?? '',
+    }))
+    .filter((q) => q.question.length > 0 && q.options.length === 4);
+}
+
+/**
+ * Generate a short diagnostic feedback string after grading.
+ */
+export async function generateQuizFeedback(
+  chapterName: string,
+  scored: number,
+  total: number,
+  weakTopics: string[]
+): Promise<string> {
+  const response = await groq.chat.completions.create({
+    model: MODEL,
+    messages: [
+      {
+        role: 'system',
+        content:
+          'You are a concise academic advisor for Indian students. ' +
+          'Write 2–3 sentences of specific, actionable advice based on a quiz result. ' +
+          'Reference the weak topics by name. Be encouraging but direct. No filler phrases.',
+      },
+      {
+        role: 'user',
+        content:
+          `Chapter: ${chapterName}\n` +
+          `Score: ${scored}/${total}\n` +
+          (weakTopics.length > 0
+            ? `Topics to revisit: ${weakTopics.join(', ')}`
+            : 'All questions answered correctly — full marks.'),
+      },
+    ],
+  });
+  return response.choices[0].message.content?.trim() ?? 'Good effort on the quiz!';
+}
