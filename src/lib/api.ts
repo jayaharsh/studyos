@@ -80,3 +80,67 @@ export async function sendPdf(file: File, userId: string): Promise<string> {
   const data = (await res.json()) as { message: string };
   return data.message;
 }
+
+// ── Quiz types ────────────────────────────────────────────────────────────────
+
+export interface QuizQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  topic: string;
+}
+
+export interface GenerateQuizResponse {
+  chapterName: string;
+  questions: QuizQuestion[];
+}
+
+export interface GradeQuizPayload {
+  courseId: string | null;
+  chapterId: string;
+  chapterName: string;
+  questions: Array<{ id: string; topic: string; correctIndex: number }>;
+  studentAnswers: number[];
+}
+
+export interface GradeQuizResponse {
+  scored: number;
+  total: number;
+  weakTopics: string[];
+  feedback: string;
+}
+
+// ── Quiz API calls ────────────────────────────────────────────────────────────
+
+export async function generateQuiz(
+  chapterId: string,
+  userId: string
+): Promise<GenerateQuizResponse> {
+  const res = await fetch(`${SERVER_URL}/api/ai/generate-quiz`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chapterId, userId }),
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error ?? `Server error: ${res.status}`);
+  }
+  return res.json() as Promise<GenerateQuizResponse>;
+}
+
+export async function gradeQuiz(
+  payload: GradeQuizPayload,
+  userId: string
+): Promise<GradeQuizResponse> {
+  const res = await fetch(`${SERVER_URL}/api/ai/grade-quiz`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...payload, userId }),
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error ?? `Server error: ${res.status}`);
+  }
+  return res.json() as Promise<GradeQuizResponse>;
+}
