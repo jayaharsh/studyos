@@ -11,6 +11,7 @@ import { PlanPage } from './pages/PlanPage';
 import { ProgressPage } from './pages/ProgressPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { StudySessionPage } from './pages/StudySessionPage';
+import { QuizPage } from './pages/QuizPage';
 import { useAppStore } from './store/useAppStore';
 
 // ── Loading screen ────────────────────────────────────────────────────────────
@@ -118,6 +119,7 @@ function AppRoutes() {
         <Route path="plan" element={<PlanPage />} />
         <Route path="progress" element={<ProgressPage />} />
         <Route path="settings" element={<SettingsPage />} />
+        <Route path="quiz/:chapterId" element={<QuizPage />} />
         <Route path="tutor" element={<Navigate to="/" replace />} />
       </Route>
 
