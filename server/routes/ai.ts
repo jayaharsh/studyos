@@ -337,16 +337,20 @@ aiRouter.post('/grade-quiz', async (req: Request, res: Response): Promise<void> 
     studentAnswers: number[];
   };
 
-  if (!userId || !chapterId || !Array.isArray(questions) || !Array.isArray(studentAnswers)) {
-    res.status(400).json({ error: 'userId, chapterId, questions, and studentAnswers are required' });
+  if (!userId || !chapterId || !chapterName || !Array.isArray(questions) || !Array.isArray(studentAnswers)) {
+    res.status(400).json({ error: 'userId, chapterId, chapterName, questions, and studentAnswers are required' });
     return;
   }
-  if (questions.length !== studentAnswers.length) {
-    res.status(400).json({ error: 'questions and studentAnswers must have the same length' });
+  if (questions.length === 0 || questions.length !== studentAnswers.length) {
+    res.status(400).json({ error: 'questions and studentAnswers must be non-empty and the same length' });
     return;
   }
 
   try {
+    // NOTE: correctIndex values are supplied by the client (echoed back from
+    // generate-quiz). Acceptable for this MVP since quiz scores have no
+    // game-able consequence. A future quiz_sessions table should hold the
+    // authoritative answers server-side so grading cannot be tampered with.
     const scored = questions.filter((q, i) => q.correctIndex === studentAnswers[i]).length;
     const total  = questions.length;
 
