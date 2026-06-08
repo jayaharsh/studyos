@@ -229,13 +229,19 @@ export async function generateQuizFromText(
   return items
     .filter((q): q is Record<string, unknown> => typeof q === 'object' && q !== null)
     .slice(0, 5)
-    .map((q, i) => ({
-      id:           (q.id           as string | undefined) ?? `q${i + 1}`,
-      question:     (q.question     as string | undefined) ?? '',
-      options:      Array.isArray(q.options) ? (q.options as string[]).slice(0, 4) : [],
-      correctIndex: typeof q.correctIndex === 'number' ? q.correctIndex : 0,
-      topic:        (q.topic        as string | undefined) ?? '',
-    }))
+    .map((q, i) => {
+      const options = Array.isArray(q.options)
+        ? (q.options as unknown[]).filter((o): o is string => typeof o === 'string' && o.length > 0).slice(0, 4)
+        : [];
+      const rawIndex = typeof q.correctIndex === 'number' ? q.correctIndex : 0;
+      return {
+        id:           (q.id       as string | undefined) ?? `q${i + 1}`,
+        question:     (q.question as string | undefined) ?? '',
+        options,
+        correctIndex: rawIndex >= 0 && rawIndex < options.length ? rawIndex : 0,
+        topic:        (q.topic    as string | undefined) ?? '',
+      };
+    })
     .filter((q) => q.question.length > 0 && q.options.length === 4);
 }
 
