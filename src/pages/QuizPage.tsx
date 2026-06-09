@@ -50,6 +50,11 @@ export function QuizPage() {
     void (async () => {
       try {
         const quiz = await generateQuiz(chapterId, user.id);
+        if (quiz.questions.length === 0) {
+          setErrorMsg('Quiz returned no questions. Please try again.');
+          setQuizState('error');
+          return;
+        }
         setQuestions(quiz.questions);
         setAnswers(new Array(quiz.questions.length).fill(-1));
         setQuizState('taking');
@@ -58,7 +63,7 @@ export function QuizPage() {
         setQuizState('error');
       }
     })();
-  }, [chapterId, user, retakeKey]);
+  }, [chapterId, user?.id, retakeKey]);
 
   const handleNext = async () => {
     if (selected === null) return;
@@ -146,7 +151,7 @@ export function QuizPage() {
     return (
       <PageWrapper>
         <button
-          onClick={() => navigate(`/courses/${courseId ?? ''}`)}
+          onClick={() => navigate(courseId ? `/courses/${courseId}` : '/courses')}
           className="flex items-center gap-1.5 text-ink4 hover:text-ink text-[13px] mb-6 transition-colors"
         >
           <Icon name="arrow-left" size={14} /> Back to course
@@ -205,7 +210,7 @@ export function QuizPage() {
           <Button
             variant="primary"
             size="md"
-            onClick={() => navigate(`/courses/${courseId ?? ''}`)}
+            onClick={() => navigate(courseId ? `/courses/${courseId}` : '/courses')}
           >
             Back to course
           </Button>
