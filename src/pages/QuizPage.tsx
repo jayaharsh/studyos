@@ -23,8 +23,7 @@ export function QuizPage() {
   const courseId         = searchParams.get('courseId');
   const { data: course } = useCourse(courseId ?? undefined);
 
-  const chapter     = course?.chapters.find((ch) => ch.id === chapterId);
-  const chapterName = chapter?.name ?? 'Chapter Quiz';
+  const chapter = course?.chapters.find((ch) => ch.id === chapterId);
 
   const [retakeKey, setRetakeKey] = useState(0);
   const [quizState, setQuizState] = useState<QuizState>('loading');
@@ -35,6 +34,11 @@ export function QuizPage() {
   const [results, setResults]    = useState<GradeQuizResponse | null>(null);
   const [grading, setGrading]    = useState(false);
   const [errorMsg, setErrorMsg]  = useState('');
+  const [serverChapterName, setServerChapterName] = useState('');
+
+  // Prefer the server's authoritative chapter name (from the chapters table);
+  // fall back to the client course lookup, then a generic label.
+  const chapterName = serverChapterName || chapter?.name || 'Chapter Quiz';
 
   // Generate (or re-generate) quiz when component mounts or retakeKey changes
   useEffect(() => {
@@ -46,6 +50,7 @@ export function QuizPage() {
     setSelected(null);
     setResults(null);
     setErrorMsg('');
+    setServerChapterName('');
 
     void (async () => {
       try {
@@ -55,6 +60,7 @@ export function QuizPage() {
           setQuizState('error');
           return;
         }
+        setServerChapterName(quiz.chapterName);
         setQuestions(quiz.questions);
         setAnswers(new Array(quiz.questions.length).fill(-1));
         setQuizState('taking');
