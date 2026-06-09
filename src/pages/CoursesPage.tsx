@@ -148,9 +148,14 @@ export function CoursesPage() {
 
 // ── Course detail ─────────────────────────────────────────────────────────────
 
-function SyllabusMap({ chapters }: { chapters: DbChapter[] }) {
+function SyllabusMap({ chapters, courseId }: { chapters: DbChapter[]; courseId: string }) {
+  const navigate = useNavigate();
+  const { data: docs = [] } = useDocuments(courseId);
+
   const sorted = [...chapters].sort((a, b) => a.order_index - b.order_index);
   const [expanded, setExpanded] = useState<string[]>([sorted[0]?.id ?? '']);
+
+  const chapterIdsWithDocs = new Set(docs.map((d) => d.chapter_id).filter(Boolean));
 
   const toggle = (id: string) =>
     setExpanded((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -166,12 +171,16 @@ function SyllabusMap({ chapters }: { chapters: DbChapter[] }) {
   return (
     <div className="flex flex-col gap-2">
       {sorted.map((ch) => {
-        const open = expanded.includes(ch.id);
+        const open   = expanded.includes(ch.id);
         const topics = ch.topics ?? [];
-        const done = ch.status === 'done';
+        const done   = ch.status === 'done';
+        const hasDoc = chapterIdsWithDocs.has(ch.id);
         return (
           <Card key={ch.id} padded>
-            <button className="w-full flex items-center gap-3 text-left" onClick={() => toggle(ch.id)}>
+            <button
+              className="w-full flex items-center gap-3 text-left"
+              onClick={() => toggle(ch.id)}
+            >
               <div className="flex-1">
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-[13.5px] font-medium text-ink">{ch.name}</span>
@@ -186,16 +195,44 @@ function SyllabusMap({ chapters }: { chapters: DbChapter[] }) {
                   <ProgressBar value={done ? 100 : 0} size="sm" tone={done ? 'ok' : 'brand'} />
                 )}
               </div>
-              <Icon name={open ? 'chevron-up' : 'chevron-down'} size={14} className="text-ink4 flex-shrink-0" />
+              <Icon
+                name={open ? 'chevron-up' : 'chevron-down'}
+                size={14}
+                className="text-ink4 flex-shrink-0"
+              />
             </button>
+
+            {hasDoc && (
+              <div className="mt-3 pt-3 border-t border-border flex justify-end">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(`/quiz/${ch.id}?courseId=${courseId}`);
+                  }}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand/10 border border-brand/20 text-brand text-[12px] font-medium hover:bg-brand/15 transition-colors"
+                >
+                  <Icon name="check-square" size={13} />
+                  Take Quiz
+                </button>
+              </div>
+            )}
+
             {open && topics.length > 0 && (
               <div className="mt-3 flex flex-col gap-1 pl-1">
                 {topics.map((topic) => (
                   <div key={topic} className="flex items-center gap-2 py-1">
-                    <div className={`w-4 h-4 rounded flex items-center justify-center border ${done ? 'bg-ok border-ok' : 'border-border bg-elev'}`}>
+                    <div
+                      className={`w-4 h-4 rounded flex items-center justify-center border ${
+                        done ? 'bg-ok border-ok' : 'border-border bg-elev'
+                      }`}
+                    >
                       {done && <Icon name="check" size={10} className="text-white" />}
                     </div>
-                    <span className={`text-[13px] flex-1 ${done ? 'text-ink3 line-through' : 'text-ink2'}`}>
+                    <span
+                      className={`text-[13px] flex-1 ${
+                        done ? 'text-ink3 line-through' : 'text-ink2'
+                      }`}
+                    >
                       {topic}
                     </span>
                   </div>
@@ -360,7 +397,7 @@ export function CourseDetailPage() {
         ))}
       </div>
 
-      {tab === 'syllabus' ? <SyllabusMap chapters={course.chapters} /> : <PerformanceTab courseId={course.id} />}
+      {tab === 'syllabus' ? <SyllabusMap chapters={course.chapters} courseId={course.id} /> : <PerformanceTab courseId={course.id} />}
     </PageWrapper>
   );
 }
