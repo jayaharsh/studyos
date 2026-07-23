@@ -14,8 +14,13 @@
 2. `PROJECT.md` and `AI_MODEL_DECISION.md` — product context and provider rationale.
 
 ## Exact current state
-- **Branch:** `feat/quiz-generation` (NOT merged to main). 7 commits, HEAD `eab10b2`.
-- **Uncommitted:** `TODO.md` is modified in the working tree — reviewed but not committed.
+- **Branch:** `feat/quiz-generation` (NOT merged to main). 8 commits, HEAD `1bae11a`.
+- **Working tree:** clean, with one exception — `PROJECT_studyOS.md` at the repo root is
+  untracked and is a byte-identical duplicate of the committed `docs/PROJECT_studyOS.md`.
+  Safe to delete the root copy.
+- **Committed in `1bae11a`:** `CLAUDE.md` (new, auto-loads every session), this handoff,
+  the verified `TODO.md`, and the strategy docs. `.gitignore` now excludes
+  `vite.config.js`, `vite.config.d.ts`, and `ruvector.db`.
 - **Last feature shipped:** AI quiz generation, end to end. Server generates 5 MCQs
   from `documents.extracted_text` -> student takes it -> server grades -> flags weak
   topics -> AI feedback -> logs to `assessments`. Two-stage code-reviewed,
@@ -56,7 +61,7 @@
   (~$140, from running implementer + spec reviewer + quality reviewer per task).
 
 ## Task list — in priority order
-1. **Merge `feat/quiz-generation`** (ask first; commit the pending `TODO.md` too).
+1. **Merge `feat/quiz-generation`** — ask before merging.
 2. **Run the quiz E2E in the browser.** The founder must do the login himself — Claude
    cannot enter passwords. Walk him through it and verify the `assessments` row lands
    correctly.
