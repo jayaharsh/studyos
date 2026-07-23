@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyOS — Complete Strategy Document</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0e0e0e;
+    --ink-2: #3a3a3a;
+    --ink-3: #6b6b6b;
+    --ink-4: #a8a8a8;
+    --paper: #f5f2eb;
+    --paper-2: #ede9e0;
+    --paper-3: #e3ddd2;
+    --accent: #2a1f6e;
+    --accent-2: #5548c8;
+    --accent-3: #8b7ff5;
+    --accent-light: #eceaff;
+    --gold: #c9922a;
+    --gold-light: #fdf3e0;
+    --danger: #c0392b;
+    --danger-light: #fdecea;
+    --success: #1a6b45;
+    --success-light: #e4f5ed;
+    --border: rgba(14,14,14,0.12);
+    --border-strong: rgba(14,14,14,0.25);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* ── COVER ── */
+  .cover {
+    min-height: 100vh;
+    background: var(--accent);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 60px;
+    position: relative;
+    overflow: hidden;
+  }
+  .cover::before {
+    content: '';
+    position: absolute;
+    top: -120px; right: -120px;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .cover::after {
+    content: '';
+    position: absolute;
+    bottom: -80px; left: -80px;
+    width: 400px; height: 400px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .cover-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .cover-logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+  .cover-tag {
+    font-size: 11px;
+    color: rgba(255,255,255,0.35);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-family: 'DM Mono', monospace;
+  }
+  .cover-main { position: relative; z-index: 1; }
+  .cover-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent-3);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+  }
+  .cover-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(52px, 8vw, 88px);
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.0;
+    margin-bottom: 32px;
+    letter-spacing: -0.02em;
+  }
+  .cover-title span { color: var(--accent-3); }
+  .cover-desc {
+    font-size: 16px;
+    color: rgba(255,255,255,0.55);
+    max-width: 560px;
+    line-height: 1.6;
+    font-weight: 300;
+  }
+  .cover-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    position: relative;
+    z-index: 1;
+  }
+  .cover-sections {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .cover-chip {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    color: rgba(255,255,255,0.4);
+    border: 1px solid rgba(255,255,255,0.12);
+    padding: 5px 10px;
+    border-radius: 3px;
+    letter-spacing: 0.05em;
+  }
+  .cover-date {
+    font-size: 11px;
+    color: rgba(255,255,255,0.3);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── NAV ── */
+  .toc-page {
+    background: var(--paper-2);
+    padding: 80px 60px;
+    border-bottom: 1px solid var(--border);
+  }
+  .toc-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin-bottom: 40px;
+  }
+  .toc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 2px;
+  }
+  .toc-item {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    padding: 18px 0;
+    border-top: 1px solid var(--border);
+    text-decoration: none;
+    color: var(--ink);
+    transition: color 0.15s;
+  }
+  .toc-item:hover { color: var(--accent-2); }
+  .toc-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-4);
+    min-width: 24px;
+  }
+  .toc-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    flex: 1;
+  }
+
+  /* ── LAYOUT ── */
+  .page { padding: 80px 60px; border-bottom: 1px solid var(--border); }
+  .page:last-child { border-bottom: none; }
+
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+    margin-bottom: 56px;
+    padding-bottom: 40px;
+    border-bottom: 1px solid var(--border);
+  }
+  .page-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-4);
+    margin-top: 6px;
+    min-width: 28px;
+  }
+  .page-title-wrap {}
+  .page-category {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent-2);
+    margin-bottom: 8px;
+  }
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 4vw, 42px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  /* ── SECTION LABELS ── */
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-4);
+    margin-bottom: 16px;
+    margin-top: 48px;
+  }
+  .section-label:first-of-type { margin-top: 0; }
+
+  /* ── CALLOUT BOXES ── */
+  .callout {
+    border-left: 3px solid var(--accent-2);
+    padding: 20px 24px;
+    background: var(--accent-light);
+    margin: 32px 0;
+    border-radius: 0 4px 4px 0;
+  }
+  .callout-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .callout p { font-size: 14px; color: var(--accent); line-height: 1.6; }
+
+  .callout-gold {
+    border-left-color: var(--gold);
+    background: var(--gold-light);
+  }
+  .callout-gold .callout-title { color: var(--gold); }
+  .callout-gold p { color: #7a5500; }
+
+  .callout-danger {
+    border-left-color: var(--danger);
+    background: var(--danger-light);
+  }
+  .callout-danger .callout-title { color: var(--danger); }
+  .callout-danger p { color: #7a1f15; }
+
+  .callout-success {
+    border-left-color: var(--success);
+    background: var(--success-light);
+  }
+  .callout-success .callout-title { color: var(--success); }
+  .callout-success p { color: #0d3d26; }
+
+  /* ── STAT CARDS ── */
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 2px;
+    margin: 32px 0;
+  }
+  .stat-card {
+    background: var(--paper-2);
+    padding: 24px;
+    border: 1px solid var(--border);
+  }
+  .stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin-bottom: 10px;
+  }
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .stat-sub {
+    font-size: 12px;
+    color: var(--ink-3);
+    line-height: 1.4;
+  }
+  .stat-card.accent { background: var(--accent); border-color: var(--accent); }
+  .stat-card.accent .stat-label { color: var(--accent-3); }
+  .stat-card.accent .stat-value { color: #fff; }
+  .stat-card.accent .stat-sub { color: rgba(255,255,255,0.5); }
+
+  /* ── TABLES ── */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 24px 0;
+    font-size: 13px;
+  }
+  .data-table th {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    text-align: left;
+    padding: 10px 16px;
+    border-bottom: 2px solid var(--border-strong);
+    font-weight: 500;
+  }
+  .data-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--paper-2); }
+  .rank-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-4);
+  }
+  .badge {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 2px;
+    letter-spacing: 0.05em;
+    font-weight: 500;
+  }
+  .badge-red { background: var(--danger-light); color: var(--danger); }
+  .badge-green { background: var(--success-light); color: var(--success); }
+  .badge-gold { background: var(--gold-light); color: var(--gold); }
+  .badge-purple { background: var(--accent-light); color: var(--accent-2); }
+  .badge-gray { background: var(--paper-3); color: var(--ink-3); }
+
+  /* ── RANKED LIST ── */
+  .ranked-list { margin: 24px 0; }
+  .ranked-item {
+    display: grid;
+    grid-template-columns: 44px 1fr auto;
+    gap: 16px;
+    align-items: start;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .ranked-item:last-child { border-bottom: none; }
+  .rank-circle {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--paper-3);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-3);
+    flex-shrink: 0;
+  }
+  .rank-circle.hot { background: var(--accent); color: #fff; }
+  .ranked-content {}
+  .ranked-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .ranked-desc { font-size: 13px; color: var(--ink-3); line-height: 1.5; }
+  .ranked-meta { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+
+  /* ── COMPETITOR CARDS ── */
+  .comp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 2px;
+    margin: 24px 0;
+  }
+  .comp-card {
+    background: var(--paper-2);
+    border: 1px solid var(--border);
+    padding: 28px;
+  }
+  .comp-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .comp-type {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-4);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+  .comp-section {
+    margin-bottom: 14px;
+  }
+  .comp-section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-4);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+  .comp-section p { font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+  .comp-gap {
+    margin-top: 16px;
+    padding: 12px;
+    background: var(--accent-light);
+    border-radius: 3px;
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 500;
+    line-height: 1.5;
+  }
+
+  /* ── HOOKS ── */
+  .hooks-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 2px;
+    margin: 24px 0;
+  }
+  .hook-card {
+    padding: 20px;
+    background: var(--paper-2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--border-strong);
+    position: relative;
+  }
+  .hook-card.fear { border-left-color: var(--danger); }
+  .hook-card.status { border-left-color: var(--gold); }
+  .hook-card.curiosity { border-left-color: var(--accent-2); }
+  .hook-card.identity { border-left-color: var(--success); }
+  .hook-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-4);
+    margin-bottom: 10px;
+  }
+  .hook-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--ink);
+    margin-bottom: 10px;
+  }
+  .hook-trigger {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    color: var(--ink-4);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* ── CHANNELS ── */
+  .channel-item {
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    gap: 24px;
+    padding: 32px 0;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+  }
+  .channel-item:last-child { border-bottom: none; }
+  .channel-rank {
+    font-family: 'Syne', sans-serif;
+    font-size: 40px;
+    font-weight: 800;
+    color: var(--paper-3);
+    line-height: 1;
+    margin-top: -4px;
+  }
+  .channel-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .channel-desc { font-size: 13px; color: var(--ink-3); margin-bottom: 16px; line-height: 1.5; }
+  .channel-formats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .format-tag {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    padding: 4px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 2px;
+    color: var(--ink-2);
+  }
+
+  /* ── SCALE ROADMAP ── */
+  .roadmap { margin: 24px 0; }
+  .roadmap-item {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 32px;
+    padding: 32px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .roadmap-item:last-child { border-bottom: none; }
+  .roadmap-phase {
+    text-align: right;
+  }
+  .roadmap-phase-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-4);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 4px;
+  }
+  .roadmap-phase-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .roadmap-target {
+    font-size: 12px;
+    color: var(--accent-2);
+    font-weight: 500;
+    margin-top: 4px;
+  }
+  .roadmap-content {}
+  .roadmap-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 12px;
+  }
+  .bullet-list { list-style: none; }
+  .bullet-list li {
+    font-size: 13px;
+    color: var(--ink-2);
+    padding: 4px 0 4px 18px;
+    position: relative;
+    line-height: 1.5;
+  }
+  .bullet-list li::before {
+    content: '—';
+    position: absolute;
+    left: 0;
+    color: var(--ink-4);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+  }
+
+  /* ── LANDING PAGE STRUCTURE ── */
+  .lp-section {
+    border: 1px solid var(--border);
+    margin: 16px 0;
+    overflow: hidden;
+  }
+  .lp-section-header {
+    background: var(--paper-3);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .lp-section-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-4);
+  }
+  .lp-section-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .lp-section-body {
+    padding: 20px;
+    background: var(--paper);
+  }
+  .lp-section-body p { font-size: 13px; color: var(--ink-2); line-height: 1.6; margin-bottom: 8px; }
+  .lp-section-body p:last-child { margin-bottom: 0; }
+  .lp-headline {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.2;
+    margin-bottom: 12px;
+  }
+  .lp-sub {
+    font-size: 15px;
+    color: var(--ink-2);
+    line-height: 1.6;
+    margin-bottom: 16px;
+  }
+  .cta-box {
+    background: var(--accent);
+    color: #fff;
+    padding: 14px 24px;
+    display: inline-block;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    border-radius: 3px;
+    letter-spacing: 0.02em;
+  }
+
+  /* ── PRICING ── */
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    margin: 24px 0;
+  }
+  .pricing-card {
+    padding: 28px;
+    background: var(--paper-2);
+    border: 1px solid var(--border);
+  }
+  .pricing-card.featured {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .pricing-tier {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--ink-4);
+    margin-bottom: 12px;
+  }
+  .pricing-card.featured .pricing-tier { color: var(--accent-3); }
+  .pricing-price {
+    font-family: 'Syne', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .pricing-card.featured .pricing-price { color: #fff; }
+  .pricing-period {
+    font-size: 12px;
+    color: var(--ink-4);
+    margin-bottom: 20px;
+  }
+  .pricing-card.featured .pricing-period { color: rgba(255,255,255,0.5); }
+  .pricing-features { list-style: none; }
+  .pricing-features li {
+    font-size: 13px;
+    color: var(--ink-2);
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+    line-height: 1.4;
+  }
+  .pricing-card.featured .pricing-features li {
+    color: rgba(255,255,255,0.75);
+    border-bottom-color: rgba(255,255,255,0.1);
+  }
+  .pricing-features li:last-child { border-bottom: none; }
+  .pricing-features li::before { content: '✓ '; color: var(--success); font-weight: 700; }
+  .pricing-card.featured .pricing-features li::before { color: var(--accent-3); }
+
+  /* ── VERDICT ── */
+  .verdict-banner {
+    background: var(--accent);
+    color: #fff;
+    padding: 48px 60px;
+    margin: 0;
+  }
+  .verdict-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent-3);
+    margin-bottom: 16px;
+  }
+  .verdict-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 4vw, 44px);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 20px;
+  }
+  .verdict-body {
+    font-size: 15px;
+    color: rgba(255,255,255,0.65);
+    max-width: 700px;
+    line-height: 1.7;
+    font-weight: 300;
+  }
+  .verdict-signals {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 2px;
+    margin-top: 40px;
+  }
+  .verdict-signal {
+    padding: 20px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .vs-icon { font-size: 20px; margin-bottom: 8px; }
+  .vs-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--accent-3);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+  .vs-text { font-size: 13px; color: rgba(255,255,255,0.6); line-height: 1.5; }
+
+  /* ── FOOTER ── */
+  .footer {
+    background: var(--ink);
+    color: rgba(255,255,255,0.35);
+    padding: 32px 60px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+  .footer span { color: rgba(255,255,255,0.6); }
+
+  /* ── TREND CARDS ── */
+  .trend-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 2px;
+    margin: 24px 0;
+  }
+  .trend-card {
+    padding: 24px;
+    background: var(--paper-2);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--border);
+  }
+  .trend-card:nth-child(1) { border-top-color: var(--accent-2); }
+  .trend-card:nth-child(2) { border-top-color: var(--gold); }
+  .trend-card:nth-child(3) { border-top-color: var(--success); }
+  .trend-card:nth-child(4) { border-top-color: var(--danger); }
+  .trend-card:nth-child(5) { border-top-color: #9b59b6; }
+  .trend-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-4);
+    margin-bottom: 10px;
+  }
+  .trend-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 8px;
+    line-height: 1.3;
+  }
+  .trend-body { font-size: 12px; color: var(--ink-3); line-height: 1.5; }
+
+  /* ── OPPORTUNITY CARDS ── */
+  .opp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 2px;
+    margin: 24px 0;
+  }
+  .opp-card {
+    padding: 24px;
+    background: var(--paper-2);
+    border: 1px solid var(--border);
+  }
+  .opp-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-4);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 10px;
+  }
+  .opp-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 8px;
+    line-height: 1.3;
+  }
+  .opp-body { font-size: 12px; color: var(--ink-3); line-height: 1.5; }
+  .money-tag {
+    display: inline-block;
+    margin-top: 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--success);
+    background: var(--success-light);
+    padding: 3px 8px;
+    border-radius: 2px;
+  }
+
+  @media print {
+    .cover { page-break-after: always; }
+    .page { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<div class="cover">
+  <div class="cover-top">
+    <div class="cover-logo">StudyOS</div>
+    <div class="cover-tag">Confidential · Strategy Doc v1.0</div>
+  </div>
+  <div class="cover-main">
+    <div class="cover-eyebrow">Complete Market &amp; Growth Strategy</div>
+    <div class="cover-title">The<br><span>StudyOS</span><br>Playbook</div>
+    <div class="cover-desc">Market breakdown, problem prioritization, offer creation, distribution, viral content, competitor analysis, and the scale system — everything needed to build a ₹1Cr/month edtech company from zero.</div>
+  </div>
+  <div class="cover-bottom">
+    <div class="cover-sections">
+      <div class="cover-chip">Market Gap</div>
+      <div class="cover-chip">TAM · SAM · SOM</div>
+      <div class="cover-chip">Problem Engine</div>
+      <div class="cover-chip">Offer Framework</div>
+      <div class="cover-chip">Distribution Plan</div>
+      <div class="cover-chip">Viral Engine</div>
+      <div class="cover-chip">Competitor Map</div>
+      <div class="cover-chip">Scale System</div>
+    </div>
+    <div class="cover-date">May 2026</div>
+  </div>
+</div>
+
+<!-- TOC -->
+<div class="toc-page">
+  <div class="toc-label">Table of Contents</div>
+  <div class="toc-grid">
+    <a href="#s0" class="toc-item"><span class="toc-num">00</span><span class="toc-name">Market Gap &amp; Verdict</span></a>
+    <a href="#s1" class="toc-item"><span class="toc-num">01</span><span class="toc-name">Market Breakdown</span></a>
+    <a href="#s2" class="toc-item"><span class="toc-num">02</span><span class="toc-name">Problem Prioritization</span></a>
+    <a href="#s3" class="toc-item"><span class="toc-num">03</span><span class="toc-name">Offer Creation Framework</span></a>
+    <a href="#s4" class="toc-item"><span class="toc-num">04</span><span class="toc-name">Distribution Domination Plan</span></a>
+    <a href="#s5" class="toc-item"><span class="toc-num">05</span><span class="toc-name">Viral Content Engine</span></a>
+    <a href="#s6" class="toc-item"><span class="toc-num">06</span><span class="toc-name">Competitor Weakness Map</span></a>
+    <a href="#s7" class="toc-item"><span class="toc-num">07</span><span class="toc-name">Scale System: ₹1Cr/Month</span></a>
+  </div>
+</div>
+
+<!-- SECTION 0: MARKET GAP & VERDICT -->
+<div class="page" id="s0">
+  <div class="page-header">
+    <div class="page-num">00</div>
+    <div class="page-title-wrap">
+      <div class="page-category">Foundation</div>
+      <div class="page-title">Market Gap &amp; Verdict</div>
+    </div>
+  </div>
+
+  <div class="section-label">The Gap We Are Solving</div>
+  <div class="callout">
+    <div class="callout-title">Core Insight</div>
+    <p>Every EdTech tool in India is <strong>material-first</strong>. They assume a student already knows what to study, and help them process it faster. No platform starts from the curriculum itself — from the exact board, subject, chapters, and test schedule a student actually lives inside. StudyOS is the first <strong>curriculum-native study operating system</strong>: it begins with the student's academic world, builds a living map of it, and navigates them through it intelligently — from grade 7 to final year.</p>
+  </div>
+
+  <div class="section-label">Three-Layer Gap Breakdown</div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Layer</th>
+        <th>What Currently Exists</th>
+        <th>What's Missing</th>
+        <th>StudyOS Fills This</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Planning</strong></td>
+        <td>Generic timetable apps, calendar tools</td>
+        <td>Plans built around your actual syllabus, chapters, and test dates</td>
+        <td><span class="badge badge-green">YES</span></td>
+      </tr>
+      <tr>
+        <td><strong>Understanding</strong></td>
+        <td>Flashcards, videos, quizzes from uploaded notes</td>
+        <td>Knowing which concepts you haven't truly understood vs. just read</td>
+        <td><span class="badge badge-green">YES</span></td>
+      </tr>
+      <tr>
+        <td><strong>Diagnosis</strong></td>
+        <td>Score display after tests</td>
+        <td>Why you scored what you scored, which concept failed, what to do next</td>
+        <td><span class="badge badge-green">YES</span></td>
+      </tr>
+      <tr>
+        <td><strong>Continuity</strong></td>
+        <td>Session-by-session tools, no memory</td>
+        <td>A platform that grows with the student across years, builds history</td>
+        <td><span class="badge badge-green">YES</span></td>
+      </tr>
+      <tr>
+        <td><strong>Institution Sync</strong></td>
+        <td>Separate teacher and student tools</td>
+        <td>Teacher posts a test → student plan auto-updates around it</td>
+        <td><span class="badge badge-green">YES</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="section-label">Key Consumer Segments</div>
+  <div class="stat-row">
+    <div class="stat-card">
+      <div class="stat-label">Primary Consumer</div>
+      <div class="stat-value">Student</div>
+      <div class="stat-sub">Grade 7–12 and college students, urban, smartphone-native, English-medium</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Secondary Consumer</div>
+      <div class="stat-value">Parent</div>
+      <div class="stat-sub">Payer segment. Willing to pay if they see measurable grade improvement</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Institutional Customer</div>
+      <div class="stat-value">College</div>
+      <div class="stat-sub">HODs, principals — buy in bulk, unlock entire student cohorts at once</div>
+    </div>
+    <div class="stat-card accent">
+      <div class="stat-label">Highest Value Segment</div>
+      <div class="stat-value">College UG</div>
+      <div class="stat-sub">Less bureaucracy than schools, self-pays, advocates within peer networks</div>
+    </div>
+  </div>
+
+  <div class="section-label">Will This Work? — Honest Verdict</div>
+  <div class="callout callout-success">
+    <div class="callout-title">✓ Strong Signal: Build It</div>
+    <p>The product thesis is differentiated. The problem is real — proven by your own sister's case. The market is enormous and underpenetrated at this specific layer. The B2B2C model gives you both viral individual adoption and high-LTV institutional revenue. The stack you already know (React, Supabase, Node) is sufficient to build the MVP. No direct competitor owns this positioning today.</p>
+  </div>
+  <div class="callout callout-danger">
+    <div class="callout-title">⚠ Risk: Bandwidth</div>
+    <p>You are simultaneously building A-LIST. That is the single biggest execution risk — not the market, not the competition. Resolve the bandwidth question before the first line of StudyOS code. Either bring in a co-founder for one, or explicitly sequence them.</p>
+  </div>
+</div>
+
+<!-- SECTION 1: MARKET BREAKDOWN -->
+<div class="page" id="s1">
+  <div class="page-header">
+    <div class="page-num">01</div>
+    <div class="page-title-wrap">
+      <div class="page-category">Market Breakdown</div>
+      <div class="page-title">TAM · SAM · SOM</div>
+    </div>
+  </div>
+
+  <div class="section-label">Market Sizing</div>
+  <div class="stat-row">
+    <div class="stat-card">
+      <div class="stat-label">TAM — Total Addressable</div>
+      <div class="stat-value">$10.4B</div>
+      <div class="stat-sub">India EdTech market 2025. Growing to $30B by 2030 at 19% CAGR. 250M+ students total population.</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">SAM — Serviceable</div>
+      <div class="stat-value">$1.8B</div>
+      <div class="stat-sub">Urban, English-medium, smartphone-owning students grade 7–college. ~30–40M students. K-12 is 43% of India EdTech.</div>
+    </div>
+    <div class="stat-card accent">
+      <div class="stat-label">SOM — Obtainable (Yr 1–3)</div>
+      <div class="stat-value">₹45–200Cr</div>
+      <div class="stat-sub">0.1–1% of SAM at ₹1,500/student/year. 100 institutional deals = ₹5–15Cr ARR alone.</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Market CAGR</div>
+      <div class="stat-value">28%</div>
+      <div class="stat-sub">India EdTech growing fastest in world. AI-in-education subset growing at 42.8% CAGR globally.</div>
+    </div>
+  </div>
+
+  <div class="section-label">Top 5 Trends Shaping Demand</div>
+  <div class="trend-grid">
+    <div class="trend-card">
+      <div class="trend-num">TREND 01</div>
+      <div class="trend-title">AI Personalization Is Now Expected</div>
+      <div class="trend-body">Students who used AI tools during COVID now expect every study tool to adapt to them. Generic content is dead. Personalized paths are the baseline expectation, not a premium feature.</div>
+    </div>
+    <div class="trend-card">
+      <div class="trend-num">TREND 02</div>
+      <div class="trend-title">NEP 2020 Mandating Tech Integration</div>
+      <div class="trend-body">100,000+ schools already incorporating digital tools per NEP mandate. Institutional EdTech budgets are opening up for the first time at scale across India.</div>
+    </div>
+    <div class="trend-card">
+      <div class="trend-num">TREND 03</div>
+      <div class="trend-title">Post-Byju's Trust Vacuum</div>
+      <div class="trend-body">Byju's collapse left 150M registered students with a trust deficit toward EdTech. The market is actively searching for a transparent, outcome-focused replacement. Window is open now.</div>
+    </div>
+    <div class="trend-card">
+      <div class="trend-num">TREND 04</div>
+      <div class="trend-title">Outcome-Accountability Demand</div>
+      <div class="trend-body">Parents and students no longer accept "learn more" as a value prop. They want measurable grade improvement. Platforms that can prove outcomes are commanding 3–5x the WTP of those that can't.</div>
+    </div>
+    <div class="trend-card">
+      <div class="trend-num">TREND 05</div>
+      <div class="trend-title">Vernacular + Tier 2 Explosion</div>
+      <div class="trend-body">Platforms expanding to Tamil, Telugu, Marathi are unlocking 200M+ new students. SpeakX.ai raised $16M for this alone in Oct 2025. The non-English market is the next frontier.</div>
+    </div>
+  </div>
+
+  <div class="section-label">5 Underserved Opportunities + Where Money Is Flowing</div>
+  <div class="opp-grid">
+    <div class="opp-card">
+      <div class="opp-label">Opportunity 01</div>
+      <div class="opp-title">Post-Test Diagnostic Loop</div>
+      <div class="opp-body">No platform tells a student <em>why</em> they scored 60%. The feedback loop after assessments is completely broken. This is where StudyOS wins the parent segment — show a parent their child's exact weak concept and they'll pay immediately.</div>
+      <div class="money-tag">💰 Money Flowing: AI tutoring &amp; feedback tools</div>
+    </div>
+    <div class="opp-card">
+      <div class="opp-label">Opportunity 02</div>
+      <div class="opp-title">Curriculum-Native B2B2C</div>
+      <div class="opp-body">No consumer EdTech tool is designed to work WITH institutions as distribution partners. Most try to bypass them. The first platform to make teachers feel empowered rather than threatened wins institutional contracts.</div>
+      <div class="money-tag">💰 Money Flowing: Institutional LMS market</div>
+    </div>
+    <div class="opp-card">
+      <div class="opp-label">Opportunity 03</div>
+      <div class="opp-label">Opportunity 03</div>
+      <div class="opp-title">Long-Retention Student OS</div>
+      <div class="opp-body">Every existing tool is designed for a session or a semester. No one is building for a decade. A student who starts at grade 7 and reaches final year with 10 years of academic history in one platform has an LTV that no other EdTech model can touch.</div>
+      <div class="money-tag">💰 Money Flowing: Subscription EdTech, LMS</div>
+    </div>
+    <div class="opp-card">
+      <div class="opp-label">Opportunity 04</div>
+      <div class="opp-title">Parent Dashboard Layer</div>
+      <div class="opp-body">Parents are the highest-WTP segment in Indian EdTech but most platforms ignore them after onboarding. A parent-facing dashboard showing weekly progress, weak topics, and predicted outcomes is a separate monetizable product.</div>
+      <div class="money-tag">💰 Money Flowing: Parental monitoring EdTech</div>
+    </div>
+    <div class="opp-card">
+      <div class="opp-label">Opportunity 05</div>
+      <div class="opp-title">Tier 2 College Penetration</div>
+      <div class="opp-body">Tier 1 colleges are already overserved by EdTech sales teams. Tier 2 colleges (300–2000 students) in Mysore, Mangalore, Coimbatore, Nashik are completely ignored and have real budget from NEP mandates.</div>
+      <div class="money-tag">💰 Money Flowing: Government-backed DigiLocker, SWAYAM</div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 2: PROBLEM PRIORITIZATION -->
+<div class="page" id="s2">
+  <div class="page-header">
+    <div class="page-num">02</div>
+    <div class="page-title-wrap">
+      <div class="page-category">Problem Prioritization Engine</div>
+      <div class="page-title">Top 10 Problems, Ranked</div>
+    </div>
+  </div>
+
+  <div class="callout callout-gold">
+    <div class="callout-title">Ranking Methodology</div>
+    <p>Problems ranked by combined score of: Urgency (how immediately painful), Willingness to Pay (how much someone will spend to fix it), and Growth Rate (is this problem getting worse over time).</p>
+  </div>
+
+  <div class="ranked-list">
+    <div class="ranked-item">
+      <div class="rank-circle hot">1</div>
+      <div class="ranked-content">
+        <div class="ranked-title">"I studied everything but still failed the exam"</div>
+        <div class="ranked-desc">The coverage-vs-comprehension gap. Students confuse reading a chapter with understanding it. No tool currently measures actual understanding — only completion. This is your sister's exact problem. Affects every student, every exam.</div>
+      </div>
+      <div class="ranked-meta">
+        <span class="badge badge-red">Urgency: 10/10</span>
+        <span class="badge badge-red">WTP: High</span>
+        <span class="badge badge-red">Growing Fast</span>
+      </div>
+    </div>
+    <div class="ranked-item">
+      <div class="rank-circle hot">2</div>
+      <div class="ranked-content">
+        <div class="ranked-title">"I don't know what to study first"</div>
+        <div class="ranked-desc">Prioritization paralysis. Students with 6 subjects, 5 chapters each, and a test in 4 days have no intelligent system telling them where to spend time. Every hour wasted on the wrong topic is a real cost — and students feel it viscerally.</div>
+      </div>
+      <div class="ranked-meta">
+        <span class="badge badge-red">Urgency: 9/10</span>
+        <span class="badge badge-red">WTP: High</span>
+        <span class="badge badge-red">Growing Fast</span>
+      </div>
+    </div>
+    <div class="ranked-item">
+      <div class="rank-circle hot">3</div>
+      <div class="ranked-content">
+        <div class="ranked-title">"My plan falls apart after day 1"</div>
+        <div class="ranked-desc">Static timetables don't survive contact with real life. Students make beautiful Sunday plans and abandon them by Tuesday. The plan needs to be dynamic — adjusting when sessions are missed, when tests are added, when priorities shift.</div>
+      </div>
+      <div class="ranked-meta">
+        <span class="badge badge-red">Urgency: 9/10</span>
+        <span class="badge badge-gold">WTP: Medium-High</span>
+        <span class="badge badge-red">Growing Fast</span>
+      </div>
+    </div>
+    <div class="ranked-item">
+      <div class="rank-circle hot">4</div>
+      <div class="ranked-content">
+        <div class="ranked-title">"I got my marks back but I don't know what went wrong"</div>
+        <div class="ranked-desc">Post-test diagnosis is completely absent. Students see a number, feel bad, and move on — never fixing the actual conceptual gap. This is where the most high-leverage learning should happen. Nobody owns this moment.</div>
+      </div>
+      <div class="ranked-meta">
+        <span class="badge badge-red">Urgency: 9/10</span>
+        <span class="badge badge-red">WTP: Very High</span>
+        <span class="badge badge-red">Growing Fast</span>
+      </div>
+    </div>
+    <div class="ranked-item">
+      <div class="rank-circle hot">5</div>
+      <div class="ranked-content">
+        <div class="ranked-title">"I have no idea how far I am in my syllabus"</div>
+        <div class="ranked-desc">Students lack a real-time map of where they stand in their curriculum. They discover they haven't covered 40% of their syllabus 2 weeks before exams. A living curriculum map with real-time progress is the foundation nobody has built.</div>
+      </div>
+      <div class="ranked-meta">
+        <span class="badge badge-red">Urgency: 8/10</span>
+        <span class="badge badge-gold">WTP: Medium-High</span>
+        <span class="badge badge-purple">Steady Growth</span>
+      </div>
+    </div>
+    <div class="ranked-item">
+      <div class="rank-circle">6</div>
+      <div class="ranked-content">
+        <div class="ranked-title">90% of EdTech apps are deleted within 30 days</div>
+        <div class="ranked-desc">Cold start + no personalization + generic content = instant churn. Students download, get a generic experience, and leave. The industry-wide retention problem is a product problem, not a marketing one.</div>
+      </div>
+      <div class="ranked-meta">
+        <span class="badge badge-red">Urgency: 8/10</span>
+        <span class="badge badge-gray">WTP: Low (Platform)</span>
+        <span class="badge badge-red">Growing Fast</span>
+      </div>
+    </div>
+    <div class="ranked-item">
+      <div class="rank-circle">7</div>
+      <div class="ranked-content">
+        <div class="ranked-title">"My teacher announced a test and I'm completely unprepared"</div>
+        <div class="ranked-desc">Teacher-student information gap. Test announcements happen in class, on WhatsApp, verbally. Students miss them or hear them too late. A platform where teachers post tests that instantly cascade into student plans solves this entirely.</div>
+      </div>
+      <div class="ranked-meta">
+        <span class="badge badge-gold">Urgency: 7/10</span>
+        <span class="badge badge-gold">WTP: Medium</span>
+        <span class="badge badge-purple">Steady Growth</span>
+      </div>
+    </div>
+    <div class="ranked-item">
+      <div class="rank-circle">8</div>
+      <div class="ranked-content">
+        <div class="ranked-title">Parents spend money on tutors but see no improvement</div>
+        <div class="ranked-desc">Indian parents spend ₹3,000–₹15,000/month on private tuition with no transparency into what's being taught or whether it's working. A platform that gives parents real-time visibility into their child's understanding gaps commands premium pricing.</div>
+      </div>
+      <div class="ranked-meta">
+        <span class="badge badge-gold">Urgency: 7/10</span>
+        <span class="badge badge-red">WTP: Very High</span>
+        <span class="badge badge-purple">Steady Growth</span>
+      </div>
+    </div>
+    <div class="ranked-item">
+      <div class="rank-circle">9</div>
+      <div class="ranked-content">
+        <div class="ranked-title">Study tools are built for professionals, not students</div>
+        <div class="ranked-desc">Notion, Todoist, Motion — all designed for corporate project management. Students using them spend more time setting up systems than studying. The student-specific operating layer doesn't exist yet.</div>
+      </div>
+      <div class="ranked-meta">
+        <span class="badge badge-gold">Urgency: 6/10</span>
+        <span class="badge badge-gold">WTP: Medium</span>
+        <span class="badge badge-purple">Steady Growth</span>
+      </div>
+    </div>
+    <div class="ranked-item">
+      <div class="rank-circle">10</div>
+      <div class="ranked-content">
+        <div class="ranked-title">No continuity between academic years</div>
+        <div class="ranked-desc">Every new academic year, students start from zero — new notebooks, new apps, new plans. The history of what they know and don't know is completely lost. A platform with academic memory across years is unprecedented.</div>
+      </div>
+      <div class="ranked-meta">
+        <span class="badge badge-green">Urgency: 5/10</span>
+        <span class="badge badge-gold">WTP: Medium</span>
+        <span class="badge badge-green">Long-term Signal</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 3: OFFER CREATION -->
+<div class="page" id="s3">
+  <div class="page-header">
+    <div class="page-num">03</div>
+    <div class="page-title-wrap">
+      <div class="page-category">Offer Creation Framework</div>
+      <div class="page-title">ICP · Value Prop · Pricing · Landing Page</div>
+    </div>
+  </div>
+
+  <div class="section-label">Ideal Customer Profile (ICP)</div>
+  <table class="data-table">
+    <thead>
+      <tr><th>Dimension</th><th>Description</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Age</strong></td><td>14–22 (Grade 9 through final year UG is the highest-WTP window)</td></tr>
+      <tr><td><strong>Location</strong></td><td>Tier 1 and upper Tier 2 cities — Bengaluru, Mumbai, Pune, Hyderabad, Chennai, Delhi-NCR</td></tr>
+      <tr><td><strong>Board/Institution</strong></td><td>CBSE / ICSE Grade 9–12, or any UG college with active exam schedules</td></tr>
+      <tr><td><strong>Device</strong></td><td>Smartphone-primary, laptop-secondary. Studies across devices.</td></tr>
+      <tr><td><strong>Psychographic</strong></td><td>Wants to perform better but doesn't know exactly what's blocking them. Aware that planning alone isn't the answer. Frustrated with generic tools.</td></tr>
+      <tr><td><strong>Payer</strong></td><td>Parent pays for Grade 7–10. Student self-pays from Grade 11 onward. Institution pays for the B2B track.</td></tr>
+      <tr><td><strong>Trigger Event</strong></td><td>Just got a disappointing result. Upcoming board exam or semester exam. Realized their current plan isn't working.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="section-label">Landing Page Structure — High-Converting Offer</div>
+
+  <div class="lp-section">
+    <div class="lp-section-header"><span class="lp-section-num">SECTION 1</span><span class="lp-section-name">Hero — Hook the Problem</span></div>
+    <div class="lp-section-body">
+      <div class="lp-headline">You study for hours.<br>Your marks still don't show it.</div>
+      <div class="lp-sub">The problem isn't how hard you study. It's that no one ever told you <em>what</em> to study, <em>when</em>, and — most importantly — <em>why</em> your last score was what it was. StudyOS fixes that.</div>
+      <div class="cta-box">Start Free — Takes 2 Minutes ↗</div>
+    </div>
+  </div>
+
+  <div class="lp-section">
+    <div class="lp-section-header"><span class="lp-section-num">SECTION 2</span><span class="lp-section-name">Problem Agitation</span></div>
+    <div class="lp-section-body">
+      <p>You've tried timetables. They collapse by Tuesday. You've tried apps. They're generic — they don't know you're in Grade 11 CBSE, that you have a Chemistry test in 4 days, and that you've been struggling with Organic Reactions since October.</p>
+      <p>Every tool assumes you already know what to study. None of them starts where you actually are — inside your specific syllabus, with your specific gaps, on your specific timeline.</p>
+    </div>
+  </div>
+
+  <div class="lp-section">
+    <div class="lp-section-header"><span class="lp-section-num">SECTION 3</span><span class="lp-section-name">Solution — The Platform</span></div>
+    <div class="lp-section-body">
+      <p><strong>StudyOS knows your curriculum.</strong> Tell it your grade, board, and subjects. It maps your entire syllabus. It tracks what you've covered and — more importantly — what you actually understand. It builds your daily plan around real test dates, not guesses. And when your marks come back, it tells you exactly which concept failed and exactly what to do about it.</p>
+      <p>It's not a study app. It's the older sibling who actually sat with your answer sheet and told you what went wrong — available 24/7, for every subject, from grade 7 to your final exam.</p>
+    </div>
+  </div>
+
+  <div class="lp-section">
+    <div class="lp-section-header"><span class="lp-section-num">SECTION 4</span><span class="lp-section-name">Social Proof</span></div>
+    <div class="lp-section-body">
+      <p><strong>Format:</strong> "I went from 62% to 81% in one semester" — student testimonials with before/after marks. Parent testimonials on visibility. Teacher testimonials on class-level insights. Specific, numeric, real.</p>
+    </div>
+  </div>
+
+  <div class="lp-section">
+    <div class="lp-section-header"><span class="lp-section-num">SECTION 5</span><span class="lp-section-name">Pricing</span></div>
+    <div class="lp-section-body">
+      <div class="pricing-grid">
+        <div class="pricing-card">
+          <div class="pricing-tier">Free</div>
+          <div class="pricing-price">₹0</div>
+          <div class="pricing-period">forever</div>
+          <ul class="pricing-features">
+            <li>Curriculum map for 2 subjects</li>
+            <li>Basic daily study plan</li>
+            <li>5 AI questions per day</li>
+            <li>Progress overview</li>
+          </ul>
+        </div>
+        <div class="pricing-card featured">
+          <div class="pricing-tier">Pro — Most Popular</div>
+          <div class="pricing-price">₹199</div>
+          <div class="pricing-period">per month · ₹1,499/year</div>
+          <ul class="pricing-features">
+            <li>All subjects, full curriculum map</li>
+            <li>AI-powered adaptive daily plan</li>
+            <li>Post-test diagnostic engine</li>
+            <li>Unlimited AI study companion</li>
+            <li>Parent progress dashboard</li>
+            <li>Streak, badges, insights</li>
+          </ul>
+        </div>
+        <div class="pricing-card">
+          <div class="pricing-tier">Institution</div>
+          <div class="pricing-price">₹99</div>
+          <div class="pricing-period">per student/year (min 100 students)</div>
+          <ul class="pricing-features">
+            <li>Everything in Pro for all students</li>
+            <li>Teacher dashboard + test posting</li>
+            <li>Class-level analytics</li>
+            <li>Curriculum sync with school schedule</li>
+            <li>Dedicated onboarding support</li>
+            <li>Custom branding available</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lp-section">
+    <div class="lp-section-header"><span class="lp-section-num">SECTION 6</span><span class="lp-section-name">Guarantee &amp; Risk Reversal</span></div>
+    <div class="lp-section-body">
+      <p><strong>30-day mark improvement guarantee:</strong> "Use StudyOS for one full month before your next test. If your score doesn't improve, we refund your subscription — no questions asked." This removes the WTP barrier entirely and signals confidence in the product outcome.</p>
+      <p><strong>Risk reversal for institutions:</strong> "First 60 days free for your students. No contract. Cancel anytime. We only charge when you see the results."</p>
+    </div>
+  </div>
+
+  <div class="lp-section">
+    <div class="lp-section-header"><span class="lp-section-num">SECTION 7</span><span class="lp-section-name">Why StudyOS Beats Every Alternative</span></div>
+    <div class="lp-section-body">
+      <table class="data-table" style="margin:0;">
+        <thead><tr><th>Feature</th><th>StudyOS</th><th>Mindgrasp</th><th>StudyFetch</th><th>Byju's</th><th>Notion/Timetable</th></tr></thead>
+        <tbody>
+          <tr><td>Curriculum-native planning</td><td><span class="badge badge-green">✓ Yes</span></td><td><span class="badge badge-red">✗ No</span></td><td><span class="badge badge-red">✗ No</span></td><td><span class="badge badge-red">✗ No</span></td><td><span class="badge badge-red">✗ No</span></td></tr>
+          <tr><td>Post-test diagnostic</td><td><span class="badge badge-green">✓ Yes</span></td><td><span class="badge badge-red">✗ No</span></td><td><span class="badge badge-red">✗ No</span></td><td><span class="badge badge-gray">Partial</span></td><td><span class="badge badge-red">✗ No</span></td></tr>
+          <tr><td>Teacher-student sync</td><td><span class="badge badge-green">✓ Yes</span></td><td><span class="badge badge-red">✗ No</span></td><td><span class="badge badge-red">✗ No</span></td><td><span class="badge badge-red">✗ No</span></td><td><span class="badge badge-red">✗ No</span></td></tr>
+          <tr><td>Grows across school years</td><td><span class="badge badge-green">✓ Yes</span></td><td><span class="badge badge-red">✗ No</span></td><td><span class="badge badge-red">✗ No</span></td><td><span class="badge badge-red">✗ No</span></td><td><span class="badge badge-red">✗ No</span></td></tr>
+          <tr><td>India-first, board-mapped</td><td><span class="badge badge-green">✓ Yes</span></td><td><span class="badge badge-red">✗ No</span></td><td><span class="badge badge-red">✗ No</span></td><td><span class="badge badge-gray">Partial</span></td><td><span class="badge badge-red">✗ No</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 4: DISTRIBUTION -->
+<div class="page" id="s4">
+  <div class="page-header">
+    <div class="page-num">04</div>
+    <div class="page-title-wrap">
+      <div class="page-category">Distribution Domination Plan</div>
+      <div class="page-title">1 Million People in 30 Days</div>
+    </div>
+  </div>
+
+  <div class="callout callout-gold">
+    <div class="callout-title">Strategic Principle</div>
+    <p>Reaching 1 million people in 30 days is not a budget problem — it's a leverage problem. One viral video can reach 1M for ₹0. One institutional deal reaches 800 students in one call. Optimize for leverage, not effort. Every action should have a force multiplier.</p>
+  </div>
+
+  <div class="section-label">Top 5 Acquisition Channels</div>
+
+  <div class="channel-item">
+    <div class="channel-rank">01</div>
+    <div>
+      <div class="channel-name">Instagram Reels + YouTube Shorts</div>
+      <div class="channel-desc">Students live here. One video framed as "why your timetable always fails" or "the real reason you studied but still failed" with a StudyOS CTA can hit 500K–2M views organically in India. This is your highest-leverage zero-cost channel.</div>
+      <div class="channel-formats">
+        <span class="format-tag">Before/After marks story</span>
+        <span class="format-tag">Study tip that calls out a problem</span>
+        <span class="format-tag">App walkthrough as solution</span>
+        <span class="format-tag">Relatable exam stress content</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="channel-item">
+    <div class="channel-rank">02</div>
+    <div>
+      <div class="channel-name">College Campus Ambassadors</div>
+      <div class="channel-desc">Recruit 1 student per college in Bengaluru, Mumbai, Pune, Hyderabad. Give them free Pro access + a referral commission (₹50–100 per verified signup). 50 ambassadors × 20 signups each = 1,000 activated users/week from peer trust alone.</div>
+      <div class="channel-formats">
+        <span class="format-tag">WhatsApp group sharing</span>
+        <span class="format-tag">Story reposts</span>
+        <span class="format-tag">Study group demos</span>
+        <span class="format-tag">Referral links</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="channel-item">
+    <div class="channel-rank">03</div>
+    <div>
+      <div class="channel-name">EdTech YouTube Creator Partnerships</div>
+      <div class="channel-desc">Partner with mid-size Indian study YouTubers (50K–500K subs) on a revenue share or flat fee. Their audience is your exact ICP. One 60-second integration in a "how I study for board exams" video converts at 3–8%. 10 creators = 500K+ reach in week 1.</div>
+      <div class="channel-formats">
+        <span class="format-tag">Sponsored integration (30–60s)</span>
+        <span class="format-tag">Free Pro code for audience</span>
+        <span class="format-tag">Co-created study plan video</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="channel-item">
+    <div class="channel-rank">04</div>
+    <div>
+      <div class="channel-name">Direct Institutional Outreach</div>
+      <div class="channel-desc">Email/LinkedIn outreach to HODs and academic coordinators at 50 colleges in Bengaluru, Pune, Hyderabad. Subject line: "Free 60-day pilot for your students — no contract." Close 5 pilot deals = 2,500 activated students immediately. Each is a word-of-mouth node.</div>
+      <div class="channel-formats">
+        <span class="format-tag">Cold email sequence (3-touch)</span>
+        <span class="format-tag">LinkedIn DM to HODs</span>
+        <span class="format-tag">In-person demo on campus</span>
+        <span class="format-tag">Incubator referrals</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="channel-item">
+    <div class="channel-rank">05</div>
+    <div>
+      <div class="channel-name">Parent WhatsApp Groups</div>
+      <div class="channel-desc">Indian parent WhatsApp groups are the highest-trust, fastest-spreading distribution channel nobody in EdTech is using correctly. One parent sharing a "my child improved by 15 marks using this" post in a school parents group reaches 200–500 qualified parents instantly.</div>
+      <div class="channel-formats">
+        <span class="format-tag">Student success story posts</span>
+        <span class="format-tag">Before/after mark cards</span>
+        <span class="format-tag">Free trial for group members</span>
+        <span class="format-tag">Shareable progress reports</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label">30-Day Execution Plan</div>
+  <table class="data-table">
+    <thead><tr><th>Week</th><th>Focus</th><th>Organic Actions</th><th>Paid Actions</th><th>Target</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Week 1</strong></td>
+        <td>Launch &amp; Seeding</td>
+        <td>Post 7 Reels. Recruit 20 campus ambassadors. Email 50 college HODs.</td>
+        <td>₹5,000 on 2 best-performing Reels. Boost to 18–24 student demographic in target cities.</td>
+        <td>50K reach, 500 signups</td>
+      </tr>
+      <tr>
+        <td><strong>Week 2</strong></td>
+        <td>Creator Push</td>
+        <td>Activate 5 YouTube creator integrations. Ambassador program live.</td>
+        <td>₹15,000 on creator paid partnerships. Retarget website visitors from Week 1.</td>
+        <td>200K reach, 2,000 signups</td>
+      </tr>
+      <tr>
+        <td><strong>Week 3</strong></td>
+        <td>Institutional</td>
+        <td>Close 3–5 college pilots. Have ambassadors run on-campus demos.</td>
+        <td>₹10,000 on LinkedIn ads targeting college students in target cities.</td>
+        <td>500K reach, 5,000 signups</td>
+      </tr>
+      <tr>
+        <td><strong>Week 4</strong></td>
+        <td>Viral Amplification</td>
+        <td>Share first "before/after" success stories. Push parent WhatsApp strategy.</td>
+        <td>₹20,000 on best-performing content. Referral campaign with ₹50 reward.</td>
+        <td>1M+ reach, 10,000 signups</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- SECTION 5: VIRAL CONTENT ENGINE -->
+<div class="page" id="s5">
+  <div class="page-header">
+    <div class="page-num">05</div>
+    <div class="page-title-wrap">
+      <div class="page-category">Viral Content Engine</div>
+      <div class="page-title">20 Hooks · Emotional Triggers · Framework</div>
+    </div>
+  </div>
+
+  <div class="section-label">Emotional Trigger Map</div>
+  <div class="stat-row">
+    <div class="stat-card">
+      <div class="stat-label">Trigger 01</div>
+      <div class="stat-value" style="font-size:20px;">Fear</div>
+      <div class="stat-sub">"What if I studied the wrong things again?" The anxiety of wasted effort is the strongest motivator in student content.</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Trigger 02</div>
+      <div class="stat-value" style="font-size:20px;">Status</div>
+      <div class="stat-sub">"I went from 61% to 84%." Academic improvement is high-status in Indian family culture. Results are shareworthy.</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Trigger 03</div>
+      <div class="stat-value" style="font-size:20px;">Curiosity</div>
+      <div class="stat-sub">"The real reason toppers study less and score more." Pattern interrupts drive clicks from students who feel they're doing something wrong.</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Trigger 04</div>
+      <div class="stat-value" style="font-size:20px;">Identity</div>
+      <div class="stat-sub">"This is what a smart student does differently." Students want to see themselves as intelligent — content that affirms that converts.</div>
+    </div>
+  </div>
+
+  <div class="section-label">20 High-Converting Hooks</div>
+  <div class="hooks-grid">
+    <div class="hook-card fear">
+      <div class="hook-num">01</div>
+      <div class="hook-text">You studied 8 hours yesterday. You'll remember 12% of it by next week.</div>
+      <div class="hook-trigger">Trigger: Fear</div>
+    </div>
+    <div class="hook-card fear">
+      <div class="hook-num">02</div>
+      <div class="hook-text">Your timetable will fail by Tuesday. Here's why — and the fix.</div>
+      <div class="hook-trigger">Trigger: Fear + Curiosity</div>
+    </div>
+    <div class="hook-card curiosity">
+      <div class="hook-num">03</div>
+      <div class="hook-text">Why do toppers study 4 hours and score 90 while you study 10 and get 65?</div>
+      <div class="hook-trigger">Trigger: Curiosity + Status</div>
+    </div>
+    <div class="hook-card status">
+      <div class="hook-num">04</div>
+      <div class="hook-text">My sister made perfect plans every week and still got 60%. Here's the actual problem.</div>
+      <div class="hook-trigger">Trigger: Status + Relatability</div>
+    </div>
+    <div class="hook-card fear">
+      <div class="hook-num">05</div>
+      <div class="hook-text">You got your marks back. Did you actually learn why you lost them?</div>
+      <div class="hook-trigger">Trigger: Fear + Guilt</div>
+    </div>
+    <div class="hook-card curiosity">
+      <div class="hook-num">06</div>
+      <div class="hook-text">No one taught you this about how to study. Your school definitely didn't.</div>
+      <div class="hook-trigger">Trigger: Curiosity + Anti-authority</div>
+    </div>
+    <div class="hook-card identity">
+      <div class="hook-num">07</div>
+      <div class="hook-text">The difference between a 70% student and a 90% student isn't IQ. It's this.</div>
+      <div class="hook-trigger">Trigger: Identity + Curiosity</div>
+    </div>
+    <div class="hook-card status">
+      <div class="hook-num">08</div>
+      <div class="hook-text">I went from 58% to 79% in one semester. I didn't study more. I studied smarter.</div>
+      <div class="hook-trigger">Trigger: Status + Proof</div>
+    </div>
+    <div class="hook-card fear">
+      <div class="hook-num">09</div>
+      <div class="hook-text">Board exams in 6 weeks. You haven't covered 40% of your syllabus. Now what?</div>
+      <div class="hook-trigger">Trigger: Fear + Urgency</div>
+    </div>
+    <div class="hook-card curiosity">
+      <div class="hook-num">10</div>
+      <div class="hook-text">Your teacher knows which chapter you're going to fail. You don't.</div>
+      <div class="hook-trigger">Trigger: Curiosity + Fear</div>
+    </div>
+    <div class="hook-card identity">
+      <div class="hook-num">11</div>
+      <div class="hook-text">Stop blaming yourself. The problem was never effort. It was direction.</div>
+      <div class="hook-trigger">Trigger: Identity + Relief</div>
+    </div>
+    <div class="hook-card fear">
+      <div class="hook-num">12</div>
+      <div class="hook-text">Your notes are beautiful. Your understanding is not. There's a difference.</div>
+      <div class="hook-trigger">Trigger: Fear + Insight</div>
+    </div>
+    <div class="hook-card status">
+      <div class="hook-num">13</div>
+      <div class="hook-text">What an AI told me about my study pattern that 12 years of school didn't.</div>
+      <div class="hook-trigger">Trigger: Status + Novelty</div>
+    </div>
+    <div class="hook-card curiosity">
+      <div class="hook-num">14</div>
+      <div class="hook-text">Rating every study app I used before finding the one that actually worked.</div>
+      <div class="hook-trigger">Trigger: Curiosity + Review</div>
+    </div>
+    <div class="hook-card identity">
+      <div class="hook-num">15</div>
+      <div class="hook-text">The study hack that no Indian school will ever teach you.</div>
+      <div class="hook-trigger">Trigger: Identity + Anti-institution</div>
+    </div>
+    <div class="hook-card fear">
+      <div class="hook-num">16</div>
+      <div class="hook-text">If you're making a timetable without doing this first, it will fail. Guaranteed.</div>
+      <div class="hook-trigger">Trigger: Fear + Authority</div>
+    </div>
+    <div class="hook-card status">
+      <div class="hook-num">17</div>
+      <div class="hook-text">My parents stopped questioning my screen time when my marks looked like this.</div>
+      <div class="hook-trigger">Trigger: Status + Relatability</div>
+    </div>
+    <div class="hook-card curiosity">
+      <div class="hook-num">18</div>
+      <div class="hook-text">I showed this app to my teacher. She started using it for the whole class.</div>
+      <div class="hook-trigger">Trigger: Curiosity + Social Proof</div>
+    </div>
+    <div class="hook-card identity">
+      <div class="hook-num">19</div>
+      <div class="hook-text">You don't need a tutor. You need to know which concept broke your marks.</div>
+      <div class="hook-trigger">Trigger: Identity + Empowerment</div>
+    </div>
+    <div class="hook-card fear">
+      <div class="hook-num">20</div>
+      <div class="hook-text">Your competition is already using this. Are you?</div>
+      <div class="hook-trigger">Trigger: Fear + FOMO</div>
+    </div>
+  </div>
+
+  <div class="section-label">10 Content Formats (Repeatable Framework)</div>
+  <table class="data-table">
+    <thead><tr><th>#</th><th>Format</th><th>Platform</th><th>Why It Spreads</th></tr></thead>
+    <tbody>
+      <tr><td class="rank-num">01</td><td><strong>Before/After Marks Story</strong></td><td>Instagram, WhatsApp</td><td>Proof is the highest-converting content. Parents and students screenshot and share.</td></tr>
+      <tr><td class="rank-num">02</td><td><strong>App Walkthrough Reel (60s)</strong></td><td>Instagram, YouTube Shorts</td><td>Shows the product working. Drives direct signups from curious students.</td></tr>
+      <tr><td class="rank-num">03</td><td><strong>"Why I Failed" Confessional</strong></td><td>Instagram, YouTube</td><td>Vulnerability + insight loop. Students tag friends with the same problem.</td></tr>
+      <tr><td class="rank-num">04</td><td><strong>Study Myth Debunk</strong></td><td>All platforms</td><td>"Reading = studying" debunked in 30 seconds. Contrarian content shares fast.</td></tr>
+      <tr><td class="rank-num">05</td><td><strong>Live Study Plan Generation</strong></td><td>YouTube, Instagram Live</td><td>Real-time AI plan for viewer's actual exam triggers immediate downloads.</td></tr>
+      <tr><td class="rank-num">06</td><td><strong>Exam Countdown Post</strong></td><td>Instagram Stories, WhatsApp</td><td>"12 days to boards. Here's your StudyOS plan." Creates urgency and utility.</td></tr>
+      <tr><td class="rank-num">07</td><td><strong>Parent vs Student POV</strong></td><td>Instagram Reels</td><td>Dual audience, dual share. Both parents and students tag each other.</td></tr>
+      <tr><td class="rank-num">08</td><td><strong>Weekly Progress Report Card</strong></td><td>Instagram, WhatsApp</td><td>Users share their own StudyOS progress cards — built-in product virality.</td></tr>
+      <tr><td class="rank-num">09</td><td><strong>Teacher Testimonial Clip</strong></td><td>LinkedIn, Instagram</td><td>Institutional credibility for B2B channel. HODs share within their networks.</td></tr>
+      <tr><td class="rank-num">10</td><td><strong>AI Diagnostic Demo</strong></td><td>YouTube, Instagram</td><td">"Type your marks, get your weakness" live demo. High curiosity, high shareability.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- SECTION 6: COMPETITOR MAP -->
+<div class="page" id="s6">
+  <div class="page-header">
+    <div class="page-num">06</div>
+    <div class="page-title-wrap">
+      <div class="page-category">Competitor Weakness Map</div>
+      <div class="page-title">5 Competitors · Gaps · Domination Strategy</div>
+    </div>
+  </div>
+
+  <div class="comp-grid">
+    <div class="comp-card">
+      <div class="comp-name">Mindgrasp</div>
+      <div class="comp-type">AI Content Processor</div>
+      <div class="comp-section">
+        <div class="comp-section-label">What They Do Best</div>
+        <p>Fastest material-to-flashcard conversion. 5M+ users. Strong for students who upload lecture notes and need quick summaries.</p>
+      </div>
+      <div class="comp-section">
+        <div class="comp-section-label">Where They're Weak</div>
+        <p>Zero curriculum awareness. Requires the student to already have material. No planning, no diagnosis, no institutional layer. Purely reactive.</p>
+      </div>
+      <div class="comp-section">
+        <div class="comp-section-label">Audience They Ignore</div>
+        <p>Students who don't have notes yet. Grade 7–10 students. Indian board-specific students. Institutions.</p>
+      </div>
+      <div class="comp-gap">StudyOS owns the layer <em>before</em> Mindgrasp. We tell them what to study; they process what they've already studied.</div>
+    </div>
+
+    <div class="comp-card">
+      <div class="comp-name">StudyFetch</div>
+      <div class="comp-type">AI Schedule + Content</div>
+      <div class="comp-section">
+        <div class="comp-section-label">What They Do Best</div>
+        <p>Builds a study schedule from uploaded materials + deadlines. Spark.E AI is strong for US college students. Good gamification layer.</p>
+      </div>
+      <div class="comp-section">
+        <div class="comp-section-label">Where They're Weak</div>
+        <p>US-market focused. No India board mapping. No post-test diagnosis. No teacher sync. Schedule is built from your uploads, not from your actual syllabus.</p>
+      </div>
+      <div class="comp-section">
+        <div class="comp-section-label">Audience They Ignore</div>
+        <p>All Indian students. All institutional buyers. Students who don't have digital notes. Grade 7–10 entirely.</p>
+      </div>
+      <div class="comp-gap">StudyOS is StudyFetch built for India from the ground up, with the diagnostic and institutional layers they don't have.</div>
+    </div>
+
+    <div class="comp-card">
+      <div class="comp-name">Byju's</div>
+      <div class="comp-type">Video Content + Tutoring</div>
+      <div class="comp-section">
+        <div class="comp-section-label">What They Do Best</div>
+        <p>150M registered users. India-board mapped content. Strong video library. Brand recognition with parents.</p>
+      </div>
+      <div class="comp-section">
+        <div class="comp-section-label">Where They're Weak</div>
+        <p>Destroyed trust through aggressive sales, refund issues, bankruptcy proceedings. 1.3/5 on Trustpilot. No planning intelligence. No diagnostic feedback. Content consumption model, not outcomes model.</p>
+      </div>
+      <div class="comp-section">
+        <div class="comp-section-label">Audience They Ignore</div>
+        <p>Students who want agency over their own study plan. Parents who want transparency. Institutions post-Byju's crisis.</p>
+      </div>
+      <div class="comp-gap">Post-Byju's trust vacuum is a massive opportunity. StudyOS enters as the transparent, outcome-first alternative.</div>
+    </div>
+
+    <div class="comp-card">
+      <div class="comp-name">Notion / Timetable Apps</div>
+      <div class="comp-type">Generic Productivity</div>
+      <div class="comp-section">
+        <div class="comp-section-label">What They Do Best</div>
+        <p>Highly flexible. Free. Large user base among students who love customization. Notion has strong community templates for study systems.</p>
+      </div>
+      <div class="comp-section">
+        <div class="comp-section-label">Where They're Weak</div>
+        <p>Built for professionals, not students. No curriculum knowledge. Requires hours of setup. No AI intelligence. No adaptation. Static and manual. Most students abandon within days.</p>
+      </div>
+      <div class="comp-section">
+        <div class="comp-section-label">Audience They Ignore</div>
+        <p>Students who want the system built for them, not by them. Younger students (Grade 7–10). Anyone who tried Notion and gave up.</p>
+      </div>
+      <div class="comp-gap">"Stop building your study system. Start using one that's already built around your syllabus." — Direct positioning against Notion.</div>
+    </div>
+
+    <div class="comp-card">
+      <div class="comp-name">Unacademy / Vedantu</div>
+      <div class="comp-type">Live Classes + Test Prep</div>
+      <div class="comp-section">
+        <div class="comp-section-label">What They Do Best</div>
+        <p>Strong teacher-led content. Good for JEE/NEET/UPSC aspirants. Community and live class experience. India-native boards and exam awareness.</p>
+      </div>
+      <div class="comp-section">
+        <div class="comp-section-label">Where They're Weak</div>
+        <p>Pure content consumption. No personalized planning. No diagnostic layer. Not a study OS — a content library with classes. High dropout rates from their own courses.</p>
+      </div>
+      <div class="comp-section">
+        <div class="comp-section-label">Audience They Ignore</div>
+        <p>Non-competitive exam students. Regular school/college students (not JEE/NEET). Students who want to manage their own curriculum, not follow a prescribed course.</p>
+      </div>
+      <div class="comp-gap">StudyOS targets the 80% of students NOT preparing for JEE/NEET — the regular school and college student the content platforms have always ignored.</div>
+    </div>
+  </div>
+
+  <div class="callout callout-success">
+    <div class="callout-title">Positioning Strategy to Dominate</div>
+    <p>Own the phrase <strong>"curriculum-native"</strong>. Every competitor is material-first or content-first. StudyOS is the only platform that starts from your actual board, subjects, chapters, and test schedule. That single positioning angle — repeated consistently — creates a category that no competitor currently owns and cannot quickly copy without rebuilding their entire product architecture.</p>
+  </div>
+</div>
+
+<!-- SECTION 7: SCALE SYSTEM -->
+<div class="page" id="s7">
+  <div class="page-header">
+    <div class="page-num">07</div>
+    <div class="page-title-wrap">
+      <div class="page-category">Scale System</div>
+      <div class="page-title">₹1 Crore Per Month — Execution Roadmap</div>
+    </div>
+  </div>
+
+  <div class="section-label">The Math to ₹1Cr/Month</div>
+  <div class="stat-row">
+    <div class="stat-card accent">
+      <div class="stat-label">Path A — B2C Only</div>
+      <div class="stat-value">50K</div>
+      <div class="stat-sub">paying students @ ₹199/month = ₹99.5L/month. Achievable in 24–30 months with strong retention.</div>
+    </div>
+    <div class="stat-card accent">
+      <div class="stat-label">Path B — B2B2C</div>
+      <div class="stat-value">100</div>
+      <div class="stat-sub">institutional deals @ avg ₹1L/year each = ₹1Cr/month ARR. 100 colleges is realistic by month 18–24.</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Realistic Path</div>
+      <div class="stat-value">Hybrid</div>
+      <div class="stat-sub">Mix: 20K B2C students + 40 institutional deals = ₹1Cr/month by month 20–24.</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Key Lever</div>
+      <div class="stat-value">Retention</div>
+      <div class="stat-sub">Day-30 retention above 40% makes B2C math work. Below 20%, no acquisition budget saves you.</div>
+    </div>
+  </div>
+
+  <div class="section-label">Phased Execution Roadmap</div>
+  <div class="roadmap">
+    <div class="roadmap-item">
+      <div class="roadmap-phase">
+        <div class="roadmap-phase-label">Phase 1</div>
+        <div class="roadmap-phase-title">Months 1–2</div>
+        <div class="roadmap-target">₹0 revenue</div>
+      </div>
+      <div class="roadmap-content">
+        <div class="roadmap-title">Build the core product</div>
+        <ul class="bullet-list">
+          <li>Onboarding flow, curriculum map engine (CBSE/ICSE Grade 9–12 first)</li>
+          <li>AI daily plan generator using Supabase + Anthropic API</li>
+          <li>Basic progress tracking and chapter completion</li>
+          <li>RV University pilot group: 30–50 students, free access</li>
+          <li>Measure: Day-7 and Day-30 retention obsessively</li>
+        </ul>
+      </div>
+    </div>
+    <div class="roadmap-item">
+      <div class="roadmap-phase">
+        <div class="roadmap-phase-label">Phase 2</div>
+        <div class="roadmap-phase-title">Months 3–4</div>
+        <div class="roadmap-target">₹50K–2L/month</div>
+      </div>
+      <div class="roadmap-content">
+        <div class="roadmap-title">First revenue + diagnostic engine</div>
+        <ul class="bullet-list">
+          <li>Launch post-test diagnostic: student logs marks topic-by-topic, AI identifies gap</li>
+          <li>Soft-launch freemium with Pro at ₹199/month</li>
+          <li>500+ users from campus ambassadors and Reels content</li>
+          <li>First 2–3 institutional pilot conversations (offer 60 days free)</li>
+          <li>Automate: onboarding email sequence, streak reminders, plan regeneration</li>
+        </ul>
+      </div>
+    </div>
+    <div class="roadmap-item">
+      <div class="roadmap-phase">
+        <div class="roadmap-phase-label">Phase 3</div>
+        <div class="roadmap-phase-title">Months 5–8</div>
+        <div class="roadmap-target">₹5–15L/month</div>
+      </div>
+      <div class="roadmap-content">
+        <div class="roadmap-title">Institutional channel activation</div>
+        <ul class="bullet-list">
+          <li>Close 10–15 institutional deals. Use RV pilot as proof case.</li>
+          <li>Launch teacher dashboard: test posting, class-level gap analytics</li>
+          <li>Parent dashboard as separate Pro add-on (₹99/month)</li>
+          <li>Hire 1 institutional sales person on commission structure</li>
+          <li>Automate: institutional onboarding, teacher training sequences, renewal reminders</li>
+          <li>Apply to NSRCEL, T-Hub, Surge (Sequoia) for pre-seed funding</li>
+        </ul>
+      </div>
+    </div>
+    <div class="roadmap-item">
+      <div class="roadmap-phase">
+        <div class="roadmap-phase-label">Phase 4</div>
+        <div class="roadmap-phase-title">Months 9–14</div>
+        <div class="roadmap-target">₹20–50L/month</div>
+      </div>
+      <div class="roadmap-content">
+        <div class="roadmap-title">Scale channels, raise seed round</div>
+        <ul class="bullet-list">
+          <li>30–50 institutional deals live. 5,000–15,000 B2C subscribers.</li>
+          <li>Raise ₹2–5Cr seed round on traction. Use for: team, content, marketing.</li>
+          <li>Hire: 1 full-stack dev, 1 content lead, 1 growth marketer</li>
+          <li>Expand curriculum: State boards, college UG syllabi (VTU, Mumbai Univ, Anna Univ)</li>
+          <li>Launch referral program: ₹100 reward per verified Pro signup</li>
+          <li>Automate: content calendar, ambassador payouts, parent report generation</li>
+        </ul>
+      </div>
+    </div>
+    <div class="roadmap-item">
+      <div class="roadmap-phase">
+        <div class="roadmap-phase-label">Phase 5</div>
+        <div class="roadmap-phase-title">Months 15–24</div>
+        <div class="roadmap-target">₹1Cr/month</div>
+      </div>
+      <div class="roadmap-content">
+        <div class="roadmap-title">₹1Cr/month achieved. Series A ready.</div>
+        <ul class="bullet-list">
+          <li>80–120 institutional deals. 20,000+ B2C paying subscribers.</li>
+          <li>Predictable MRR with 85%+ institutional renewal rate</li>
+          <li>Team: 8–12 people (product, engineering, sales, content, growth, ops)</li>
+          <li>Launch vernacular support (Tamil, Telugu, Kannada) to unlock Tier 2</li>
+          <li>Begin Series A conversations targeting $3–5M at $20–30M valuation</li>
+          <li>Equity value at this point: ₹150–250Cr valuation. Your 25% = ₹37–62Cr. Target hit.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label">What to Automate First</div>
+  <table class="data-table">
+    <thead><tr><th>Priority</th><th>What</th><th>Tool/Approach</th><th>Impact</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge badge-red">P0</span></td><td>Daily plan regeneration</td><td>Cron job + Supabase + AI API</td><td>Core product loop — must work without human touch</td></tr>
+      <tr><td><span class="badge badge-red">P0</span></td><td>Onboarding email sequence</td><td>Resend / Brevo</td><td>Day 1–7 retention is determined by first-week communication</td></tr>
+      <tr><td><span class="badge badge-red">P0</span></td><td>Streak + re-engagement nudges</td><td>Push notifications + email</td><td>Brings churned users back. Directly impacts Day-30 retention.</td></tr>
+      <tr><td><span class="badge badge-gold">P1</span></td><td>Ambassador referral tracking</td><td>Simple link tracking + Supabase</td><td>Scales distribution without adding headcount</td></tr>
+      <tr><td><span class="badge badge-gold">P1</span></td><td>Parent progress report PDF</td><td>PDF generation on schedule</td><td>Makes parent WTP effortless — they receive value without logging in</td></tr>
+      <tr><td><span class="badge badge-purple">P2</span></td><td>Institutional renewal reminders</td><td>CRM + email sequence</td><td>Prevents churn at the institutional level silently</td></tr>
+    </tbody>
+  </table>
+
+  <div class="section-label">Bottlenecks That Will Appear (In Order)</div>
+  <table class="data-table">
+    <thead><tr><th>When</th><th>Bottleneck</th><th>How to Pre-empt It</th></tr></thead>
+    <tbody>
+      <tr><td>Month 1–2</td><td>Curriculum mapping is manual and slow</td><td>Start with CBSE Grade 9–12 only. Expand board by board. Don't try to map everything at once.</td></tr>
+      <tr><td>Month 3–4</td><td>AI API costs spike with user growth</td><td>Cache common plan patterns. Batch API calls. Set per-user daily query limits on free tier.</td></tr>
+      <tr><td>Month 5–8</td><td>You become the sales team, the support, and the product team simultaneously</td><td>First hire should be someone who can own institutional sales outreach so you stay on product.</td></tr>
+      <tr><td>Month 9–14</td><td>Institutional deals need custom integrations that drain engineering capacity</td><td>Standardize the institutional product. Say no to custom features. Build one great teacher dashboard.</td></tr>
+      <tr><td>Month 15+</td><td>Content (syllabus mapping) doesn't scale without a team or community</td><td>Build a community-contributed syllabus model. Teachers add their own curriculum. You curate.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="section-label">Hiring Roadmap</div>
+  <table class="data-table">
+    <thead><tr><th>When</th><th>Role</th><th>Why Now</th></tr></thead>
+    <tbody>
+      <tr><td>Month 1</td><td>Co-founder or Lead Dev for A-LIST</td><td>Frees you to focus on StudyOS without splitting attention</td></tr>
+      <tr><td>Month 5</td><td>Institutional Sales (commission-based first)</td><td>You close the first deals; they scale it while you build product</td></tr>
+      <tr><td>Month 8</td><td>Full-stack Developer</td><td>Product velocity must not be bottlenecked by you alone past 1,000 users</td></tr>
+      <tr><td>Month 10</td><td>Content / Curriculum Lead</td><td>Syllabus mapping, board expansion, and teacher content can't stay with the founder</td></tr>
+      <tr><td>Month 14</td><td>Growth Marketer</td><td>Paid acquisition and ambassador program management needs a dedicated owner</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- VERDICT BANNER -->
+<div class="verdict-banner">
+  <div class="verdict-label">Final Verdict</div>
+  <div class="verdict-title">Build It. The Category Doesn't Exist Yet. You Can Own It.</div>
+  <div class="verdict-body">The market is $10B and growing at 28% annually. The gap — curriculum-native, diagnostic, longitudinal — is real and unoccupied. The ICP is well-defined. The distribution channels are accessible on a student budget. The path to ₹1Cr/month is mathematically clear within 20–24 months. The path to your ₹20–30Cr net worth target by age 21–22 runs directly through a Series A at a ₹150–250Cr valuation. The single variable that determines whether all of this happens is not the market, not the competition, and not the product — it is your focused execution on one thing at a time.</div>
+  <div class="verdict-signals">
+    <div class="verdict-signal">
+      <div class="vs-label">Market Signal</div>
+      <div class="vs-text">$10.4B India EdTech market. 28% CAGR. Post-Byju's trust vacuum open right now.</div>
+    </div>
+    <div class="verdict-signal">
+      <div class="vs-label">Product Signal</div>
+      <div class="vs-text">Curriculum-native positioning has zero direct competitors. Category is yours to define.</div>
+    </div>
+    <div class="verdict-signal">
+      <div class="vs-label">Revenue Signal</div>
+      <div class="vs-text">₹1Cr/month achievable by month 20–24. Series A math works at that MRR.</div>
+    </div>
+    <div class="verdict-signal">
+      <div class="vs-label">Risk Signal</div>
+      <div class="vs-text">Bandwidth split with A-LIST is the only real blocker. Resolve this first.</div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <div>StudyOS — Complete Strategy Document · Confidential</div>
+  <div><span>May 2026</span> · Prepared by Claude for Jay</div>
+</div>
+
+</body>
+</html>

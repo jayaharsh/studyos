@@ -43,3 +43,10 @@ coverage/
 
 # Vite
 vite.config.ts.timestamp-*
+
+# Build output from `tsc -b` compiling vite.config.ts — never commit
+vite.config.js
+vite.config.d.ts
+
+# Local tooling database (ruvector plugin) — 1.5MB, machine-local
+ruvector.db
