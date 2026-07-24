@@ -5,6 +5,25 @@ const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
 const MODEL = 'llama-3.3-70b-versatile';
 
+// How many times to re-sample quiz generation when the model returns JSON that
+// Groq's own validator rejects. See generateQuizFromText.
+const QUIZ_JSON_ATTEMPTS = 3;
+
+/**
+ * True when Groq rejected the model's output as invalid JSON (HTTP 400,
+ * `json_validate_failed`). groq-sdk's APIError exposes only `status`/`error`,
+ * and `error` holds the whole response body — so the code sits at
+ * `err.error.error.code`, not `err.code`.
+ */
+function isJsonValidateFailure(err: unknown): boolean {
+  if (typeof err !== 'object' || err === null) return false;
+  const body = (err as { error?: unknown }).error;
+  if (typeof body !== 'object' || body === null) return false;
+  const inner = (body as { error?: unknown }).error;
+  if (typeof inner !== 'object' || inner === null) return false;
+  return (inner as { code?: unknown }).code === 'json_validate_failed';
+}
+
 export type Tool = ChatCompletionTool;
 
 // ── Chapter analysis from extracted PDF text ──────────────────────────────────
@@ -189,33 +208,46 @@ export async function generateQuizFromText(
   const text     = extractedText.slice(0, 20_000);
   const topicList = topics.slice(0, 10).join(', ');
 
-  const response = await groq.chat.completions.create({
-    model: MODEL,
-    response_format: { type: 'json_object' },
-    messages: [
-      {
-        role: 'system',
-        content:
-          'You are an expert exam question generator for Indian high school students. ' +
-          'Given a chapter excerpt, generate exactly 5 multiple choice questions.\n' +
-          'Return ONLY this JSON object:\n' +
-          '{"questions":[{"id":"q1","question":"...","options":["A text","B text","C text","D text"],"correctIndex":0,"topic":"..."}]}\n\n' +
-          'Rules:\n' +
-          '- correctIndex is 0-based (0 = first option is correct, 1 = second, etc.)\n' +
-          '- Each question MUST test a DIFFERENT topic from the chapter\n' +
-          '- All four options must be plausible — no obviously wrong distractors\n' +
-          '- Questions test conceptual understanding, not rote memorization\n' +
-          '- Difficulty should match the depth of the chapter content',
-      },
-      {
-        role: 'user',
-        content:
-          `Chapter: ${chapterName}\n` +
-          `Key topics: ${topicList || 'as found in the text'}\n\n` +
-          `Chapter text:\n${text}`,
-      },
-    ],
-  });
+  // The model occasionally emits malformed JSON even in JSON mode, which Groq
+  // rejects server-side with a 400 (code `json_validate_failed`) before we ever
+  // see the content. That failure is stochastic, so retry a few times rather
+  // than surfacing "Quiz generation failed" on a single bad sample.
+  let response;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      response = await groq.chat.completions.create({
+        model: MODEL,
+        response_format: { type: 'json_object' },
+        messages: [
+          {
+            role: 'system',
+            content:
+              'You are an expert exam question generator for Indian high school students. ' +
+              'Given a chapter excerpt, generate exactly 5 multiple choice questions.\n' +
+              'Return ONLY this JSON object:\n' +
+              '{"questions":[{"id":"q1","question":"...","options":["A text","B text","C text","D text"],"correctIndex":0,"topic":"..."}]}\n\n' +
+              'Rules:\n' +
+              '- correctIndex is 0-based (0 = first option is correct, 1 = second, etc.)\n' +
+              '- Each question MUST test a DIFFERENT topic from the chapter\n' +
+              '- All four options must be plausible — no obviously wrong distractors\n' +
+              '- Questions test conceptual understanding, not rote memorization\n' +
+              '- Difficulty should match the depth of the chapter content',
+          },
+          {
+            role: 'user',
+            content:
+              `Chapter: ${chapterName}\n` +
+              `Key topics: ${topicList || 'as found in the text'}\n\n` +
+              `Chapter text:\n${text}`,
+          },
+        ],
+      });
+      break;
+    } catch (err) {
+      if (!isJsonValidateFailure(err) || attempt >= QUIZ_JSON_ATTEMPTS) throw err;
+      console.warn(`[generateQuizFromText] malformed JSON from model, retrying (${attempt}/${QUIZ_JSON_ATTEMPTS})`);
+    }
+  }
 
   const raw = response.choices[0].message.content ?? '{}';
   let parsed: { questions?: unknown[] } = {};
