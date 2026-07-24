@@ -103,7 +103,7 @@ export function OnboardingPage() {
         code === 'NETWORK'
           ? "Can't reach the AI server. Run `npm run server:dev` in your terminal and try again."
           : code === 'RATE_LIMITED'
-          ? "You've hit the rate limit. Wait a moment and try again."
+          ? detail || "You've hit the rate limit. Try again later."
           : `AI error: ${detail || 'unknown — check server terminal'}`;
       setMessages((prev) => [...prev, { role: 'assistant', content }]);
     } finally {

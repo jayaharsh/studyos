@@ -216,7 +216,7 @@ export function HomePage() {
     const code = err instanceof ChatError ? err.code : 'SERVER';
     const detail = err instanceof ChatError ? err.message : '';
     if (code === 'NETWORK') return "Can't reach the AI server. Run `npm run server:dev` in your terminal and try again.";
-    if (code === 'RATE_LIMITED') return "You've hit the rate limit. Wait a moment and try again.";
+    if (code === 'RATE_LIMITED') return detail || "You've hit the rate limit. Try again later.";
     return isPdf ? `Couldn't process that PDF: ${detail || 'unknown error'}` : `AI error: ${detail || 'unknown — check server terminal'}`;
   };
 

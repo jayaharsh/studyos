@@ -4,6 +4,7 @@ import { chatWithTools, analyzeChapterText, extractOnboardingProfile, generateQu
 import { buildSystemPrompt, buildOnboardingSystemPrompt } from '../lib/systemPrompt.js';
 import { tools } from '../lib/tools.js';
 import { extractPdfText, uploadChapterPdf, getSignedPdfUrl } from '../lib/pdf.js';
+import { consumeAiQuota, quotaExceededBody } from '../lib/rateLimit.js';
 
 export const aiRouter = Router();
 
@@ -107,6 +108,12 @@ aiRouter.post('/chat', async (req: Request, res: Response): Promise<void> => {
     return;
   }
 
+  const quota = await consumeAiQuota(supabase, userId);
+  if (!quota.allowed) {
+    res.status(429).json(quotaExceededBody(quota));
+    return;
+  }
+
   try {
     const systemPrompt = isOnboarding
       ? buildOnboardingSystemPrompt()
@@ -157,6 +164,12 @@ aiRouter.post('/analyze-pdf', async (req: Request, res: Response): Promise<void>
 
   if (!fileBase64 || !userId) {
     res.status(400).json({ error: 'fileBase64 and userId are required' });
+    return;
+  }
+
+  const quota = await consumeAiQuota(supabase, userId);
+  if (!quota.allowed) {
+    res.status(429).json(quotaExceededBody(quota));
     return;
   }
 
@@ -274,6 +287,12 @@ aiRouter.post('/generate-quiz', async (req: Request, res: Response): Promise<voi
   const { chapterId, userId } = req.body as { chapterId: string; userId: string };
   if (!chapterId || !userId) {
     res.status(400).json({ error: 'chapterId and userId are required' });
+    return;
+  }
+
+  const quota = await consumeAiQuota(supabase, userId);
+  if (!quota.allowed) {
+    res.status(429).json(quotaExceededBody(quota));
     return;
   }
 

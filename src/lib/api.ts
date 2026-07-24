@@ -21,7 +21,12 @@ export async function sendChat(
   } catch {
     throw new ChatError('NETWORK', 'Cannot reach the server');
   }
-  if (res.status === 429) throw new ChatError('RATE_LIMITED', 'Rate limited');
+  if (res.status === 429) {
+    // The server explains which quota was hit and when it resets — surface that
+    // rather than a generic string.
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new ChatError('RATE_LIMITED', body.error ?? 'Rate limited');
+  }
   if (!res.ok) {
     const body = await res.json().catch(() => ({})) as { error?: string; detail?: string };
     throw new ChatError('SERVER', body.detail ?? body.error ?? `Server error: ${res.status}`);
@@ -72,7 +77,12 @@ export async function sendPdf(file: File, userId: string): Promise<string> {
   } catch {
     throw new ChatError('NETWORK', 'Cannot reach the server');
   }
-  if (res.status === 429) throw new ChatError('RATE_LIMITED', 'Rate limited');
+  if (res.status === 429) {
+    // The server explains which quota was hit and when it resets — surface that
+    // rather than a generic string.
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new ChatError('RATE_LIMITED', body.error ?? 'Rate limited');
+  }
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { error?: string; detail?: string };
     throw new ChatError('SERVER', body.detail ?? body.error ?? `Server error: ${res.status}`);
