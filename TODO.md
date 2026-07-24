@@ -9,8 +9,9 @@
 
 ## 🚧 In flight (pick up here)
 
-- **Branch `feat/quiz-generation` is committed but NOT merged to main.** 7 commits, two-stage code-reviewed, `tsc --noEmit` clean on both client and server.
-- **Quiz E2E was never run in a browser.** Backend was smoke-tested — server boots, `POST /api/ai/generate-quiz` and `POST /api/ai/grade-quiz` both return 400 on an empty body (routes correctly wired, not 404), client serves 200. But the full click-through is **unverified**: Take Quiz → answer 5 → submit → results screen → row lands in `assessments` → AI cites it in a later chat. Do this before trusting the feature.
+- **Next task is P2 deploy** — Railway + Vercel + CORS. It is the only thing standing between the product and real users. Needs the founder's accounts; Claude cannot do it alone.
+- **`main` is ~14 commits ahead of `origin/main` and has never been pushed.** Nothing is on GitHub yet.
+- **Set `AI_DAILY_LIMIT` in `server/.env`** (e.g. `50`) before developing, or you will lock yourself out after 5 AI requests/day. Rate limiting is live and enforcing.
 
 ---
 
@@ -85,7 +86,7 @@ The **CBSE curriculum database is dropped**. Curriculum now comes from **PDF-upl
 | QuizPage | ✅ real | `useCourse` + quiz API |
 | HomePage — chat | ✅ real | `sendChat`, `sendPdf`, conversations/messages |
 | **HomePage — metrics** | ❌ mock | `HomePage.tsx:20` imports `STREAK_COUNT`, `WEEKLY_HOURS`, `SYLLABUS_TOTALS` |
-| **ProgressPage** | ❌ mock | `ProgressPage.tsx:12` imports `COURSES`, `SYLLABUS_TOTALS`, `STREAK_COUNT`, `BADGES` |
+| ProgressPage | ✅ real | imports `useCourses`/`useAssessments`/`useSessions`; browser-verified against live rows |
 | **StudySessionPage** | ❌ mock | `StudySessionPage.tsx:10` imports `COURSES` |
 | **Zustand store** | ❌ mock | `useAppStore.ts:4` imports `TODAY_SESSIONS` |
 
@@ -107,12 +108,14 @@ The **CBSE curriculum database is dropped**. Curriculum now comes from **PDF-upl
 - [x] **Wire CourseDetailPage to Supabase** ✅ verified — chapter list w/ real status, Materials, Performance tab
 - [x] **Wire PlanPage to Supabase** ✅ verified
 
-- [ ] **Wire ProgressPage to Supabase** ⬅️ *highest-value wiring left — quiz results are real data sitting unused*
-  - Replace mock `COURSES` / `STREAK_COUNT` / `BADGES` (`ProgressPage.tsx:12`)
-  - Read real `assessments` rows (quiz results already land there)
-  - Surface `topics_tested` as the weak-topic view — this is the payoff of the whole quiz feature
-  - Real streak from `user_activity`
-  - Loading + empty state
+- [x] **Wire ProgressPage to Supabase** ✅ verified in browser against live data
+  - Reads `useCourses` / `useAssessments` / `useSessions`; loading, error and empty states added
+  - `topics_tested` surfaced as a ranked "Topics to revisit" card — the payoff of the quiz feature
+  - **Streak comes from completed `study_sessions`, NOT `user_activity`.** That table exists but is
+    empty and has zero writers anywhere in the codebase, so building on it would have shown a fake
+    number. One-line source swap once the P3 streak system ships.
+  - **Badges grid was dropped**, not wired — the badge system is unbuilt (P4). Rendering fake earned
+    achievements was worse than omitting the section. `BADGES` in `mockData.ts` is now unused.
 
 - [ ] **Wire HomePage metrics to Supabase**
   - Replace mock imports at `HomePage.tsx:20`
@@ -130,11 +133,17 @@ The **CBSE curriculum database is dropped**. Curriculum now comes from **PDF-upl
   - `useAppStore.ts:4` still seeds from `TODAY_SESSIONS`
   - Either drive it from `useSessions` or drop the session slice entirely (React Query may already cover it)
 
-- [ ] **Rate limiting on AI endpoints** ⬅️ *must land before deploy — unmetered LLM endpoints are a live cost leak*
-  - Track queries per user per day in Supabase
-  - Free tier: 5 queries/day → upgrade prompt on 6th; Pro: unlimited
-  - Server-side enforcement, not frontend
-  - **Meter all three expensive routes:** `/api/ai/chat`, `/api/ai/analyze-pdf`, `/api/ai/generate-quiz`. Quiz generation sends up to 20k chars of chapter text per call — it is the most expensive single request in the app.
+- [x] **Rate limiting on AI endpoints** ✅ live and verified (limit=1 test: 1st call passed, 2nd returned 429)
+  - `ai_usage` table + `consume_ai_quota()` function — **already applied to the production Supabase**.
+    Schema kept in `server/db/ai_usage.sql` (idempotent; re-runnable).
+  - Counting + enforcement happen inside one Postgres function (`SELECT … FOR UPDATE`) so concurrent
+    requests can't race past the limit, and a blocked user's counter stops incrementing.
+  - **Fails OPEN** if the quota check itself errors — a metering outage costs accuracy, not availability.
+  - Quota is **shared across** `/chat`, `/analyze-pdf`, `/generate-quiz` (verified), not per-route.
+    Not metered: `/document-url` (no LLM call) and `/grade-quiz` (would strand a student mid-quiz that
+    `/generate-quiz` already charged for).
+  - Limit is `AI_DAILY_LIMIT`, default 5. **No Pro tier**: `profiles` has no plan column and payments
+    are unbuilt, so "Pro: unlimited" is deferred to the Razorpay item in P4.
 
 - [ ] **Empty states on all pages**
   - Courses: no courses uploaded yet
@@ -224,5 +233,7 @@ The **CBSE curriculum database is dropped**. Curriculum now comes from **PDF-upl
 
 ---
 
-*Last updated: Jul 2026 — wiring status verified against source, not carried over on trust.*
-*Next immediate task: **merge `feat/quiz-generation` → run the quiz E2E → P2 deploy + rate limiting**. The product loop is built end to end; it now needs to be reachable at a URL and metered before real users touch it.*
+*Last updated: 24 Jul 2026 — wiring status verified against source, not carried over on trust.*
+*Next immediate task: **P2 deploy** (Railway + Vercel + CORS). The quiz branch is merged, the quiz
+loop is browser-verified end to end, ProgressPage runs on real data, and the AI routes are metered.
+The only thing left before real users is a URL.*
